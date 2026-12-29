@@ -154,7 +154,7 @@ Library paths are relative to `~/.cargo/registry/src/index.crates.io-*/`.
 - `src/db/structure.rs`: `TableStructure`, four `Listing { columns, rows }`. The aliases in its SQL are the headers on the screen.
 - `src/app/preview.rs`: `LoadedPage.columns` holds the `ColumnInfo`s and `LoadedPage.options` the filter and order **of the rows on screen**; `Preview::requested_options()` is what the user asked for last. `Preview.loading` and `counting` are structs with a `request`. To load the first page again with the same options (spec 08, after a commit), use `Task::LoadRows(preview.requested_options())`.
 - `src/app/input.rs`: `TextInput`, one editable line with a cursor, used by the tree filter, the row filter and the search; drawn by `ui/input.rs::line`. For a new text field, add a `TextField` in `app/workspace.rs`: `edited_field` decides which one takes the keys, and `is_typing`, `paste` and the hints follow from it.
-- `Workspace.viewer: Option<ViewerState>` (`ui/viewer.rs`) replaces the panels and takes all keys except `q`, `R` and `Ctrl-C`. `ViewerState::new(title, type_name, value)`; only the type name decides that a value is JSON. `style_of` holds the JSON colors.
+- `Workspace.viewer: Option<ViewerState>` (`ui/viewer.rs`) replaces the panels and takes all keys except `q`, `R` and `Ctrl-C`. `ViewerState::new(title, type_name, value)`; only the type name decides that a value is JSON. `style_of` holds the JSON colors. `/` searches it (`TextField::ViewerSearch`); the search and its current match live in `ViewerState`.
 - `GridState`: `selected_value`, `mark_column`, `select_match`. `Workspace.search` lasts until `Esc`, also across pages; `n`, `N` and `p` do not page while it is there.
 - `Preview.structure: Option<StructurePanel>` covers the rows; keys that act on rows must check `Workspace::shows_rows`.
 
@@ -266,6 +266,6 @@ Library paths are relative to `~/.cargo/registry/src/index.crates.io-*/`.
 **Measured on the finished release build**: picker 10 to 21 ms; 10 million rows of 200 characters: 47 MB RSS at the row limit.
 
 ## Softer look (after spec 09)
-- `src/ui/theme.rs` holds the shared styles: `block`, `title`, `selected`, `selected_range`, `cursor`, `accent`, `muted`. Take styles from there. Only the terminal's 16 colors, no bright ones; cyan is the accent, dim is for minor text, and red, yellow and green only carry meaning.
+- `src/ui/theme.rs` holds the shared styles: `block`, `title`, `selected`, `current_row`, `selected_range`, `cursor`, `accent`, `muted`. Take styles from there. Only the terminal's 16 colors, no bright ones, except for the soft grey of `current_row`; cyan is the accent, dim is for minor text, and red, yellow and green only carry meaning.
 - `hints::line` and `hints::lines` return styled `Line`s. The status bar has its state on the left and its hints on the right.
 - The panels share their borders (`SHARED_BORDER` in `ui/workspace.rs`), so their areas overlap by one cell. The grid is drawn after the editor, and its title is on the shared line, so the editor must have no title at the bottom. `theme::highlight_border` then colors the focused panel.

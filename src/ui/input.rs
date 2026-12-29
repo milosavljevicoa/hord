@@ -5,7 +5,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use super::text::fit;
 use super::theme;
-use crate::app::TextInput;
+use crate::app::{Search, SearchState, TextInput};
 
 /// The prefix and the text on one line. While the user types, the cursor is always visible.
 pub fn line(prefix: &str, input: &TextInput, is_editing: bool, width: u16) -> Line<'static> {
@@ -36,6 +36,14 @@ pub fn line(prefix: &str, input: &TextInput, is_editing: bool, width: u16) -> Li
         Span::from(under_cursor.to_owned()).reversed(),
         Span::from(rest.to_owned()),
     ])
+}
+
+/// Stands in the border below what the user searches.
+pub fn search_line(search: &Search, width: u16) -> Line<'static> {
+    let is_typing = search.state == SearchState::Typing;
+    let mut line = line(" /", &search.input, is_typing, width);
+    line.push_span(" ");
+    line
 }
 
 #[cfg(test)]

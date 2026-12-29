@@ -349,6 +349,7 @@ fn every_screen_renders_at_any_size() {
         searching("row 1"),
         showing_structure(),
         viewing(VIEWED_JSON),
+        searching_viewer("日本"),
         completing("select * from "),
         recall::showing_history(),
         recall::showing_favorites(),
@@ -1302,6 +1303,15 @@ fn viewing(value: &str) -> App {
     viewing_type("jsonb", Some(value))
 }
 
+fn searching_viewer(text: &str) -> App {
+    let mut app = viewing(VIEWED_JSON);
+    screen(&mut app);
+    type_text(&mut app, "/");
+    type_text(&mut app, text);
+    press(&mut app, KeyCode::Enter);
+    app
+}
+
 fn viewing_type(type_name: &str, value: Option<&str>) -> App {
     let (mut app, _) = connected();
     write_sql(&mut app, "select 1");
@@ -1596,6 +1606,56 @@ fn enter_shows_formatted_json_until_escape() {
 }
 
 #[test]
+fn ctrl_d_and_ctrl_u_scroll_the_json() {
+    let mut app = viewing(&format!("[{}]", vec!["1"; 100].join(",")));
+    let first = screen(&mut app);
+    ctrl(&mut app, 'd');
+    assert_ne!(screen(&mut app), first);
+    ctrl(&mut app, 'u');
+    assert_eq!(screen(&mut app), first);
+}
+
+#[test]
+fn slash_searches_the_viewer_until_escape() {
+    use ratatui::style::Color;
+
+    let mut app = searching_viewer("A");
+    insta::assert_snapshot!(screen(&mut app));
+    let backgrounds = |app: &mut App| -> Vec<Color> {
+        let buffer = draw(app, 100, 20).backend().buffer().clone();
+        let keys = buffer.content.iter().filter(|cell| cell.symbol() == "a");
+        keys.map(|cell| cell.bg)
+            .filter(|color| *color != Color::Reset)
+            .collect()
+    };
+    assert_eq!(backgrounds(&mut app), [Color::Cyan, Color::Yellow]);
+    type_text(&mut app, "n");
+    assert_eq!(backgrounds(&mut app), [Color::Yellow, Color::Cyan]);
+    press_with(&mut app, KeyCode::Char('N'), KeyModifiers::SHIFT);
+    assert_eq!(backgrounds(&mut app), [Color::Cyan, Color::Yellow]);
+    press(&mut app, KeyCode::Esc);
+    assert_eq!(backgrounds(&mut app), []);
+    assert_eq!(screen(&mut app), screen(&mut viewing(VIEWED_JSON)));
+    press(&mut app, KeyCode::Esc);
+    assert!(screen(&mut app).contains("1 Tree"));
+}
+
+#[test]
+fn viewer_search_takes_app_keys_as_text_and_says_when_nothing_matches() {
+    let mut app = searching_viewer("q?e");
+    assert!(!app.should_quit() && app.help.is_none());
+    let notice = "The value does not contain \"q?e\".";
+    assert!(screen(&mut app).contains(notice));
+    type_text(&mut app, "j");
+    assert!(!screen(&mut app).contains(notice));
+    type_text(&mut app, "n");
+    assert!(screen(&mut app).contains(notice));
+
+    let mut empty = searching_viewer("");
+    assert_eq!(screen(&mut empty), screen(&mut viewing(VIEWED_JSON)));
+}
+
+#[test]
 fn other_values_show_as_plain_text() {
     let shown = screen(&mut viewing_type("text", Some(r#"{"a": 1}"#)));
     assert!(shown.contains(r#"{"a": 1}"#));
@@ -1651,6 +1711,13 @@ fn five_megabytes_of_json_open_and_scroll_quickly() {
         );
         assert!(opened < Duration::from_secs(10), "{opened:?}");
         assert!(scrolled < Duration::from_secs(1), "{scrolled:?}");
+        let start = Instant::now();
+        type_text(&mut app, "/nowhere");
+        press(&mut app, KeyCode::Enter);
+        assert!(screen(&mut app).contains("does not contain"));
+        let searched = start.elapsed();
+        println!("searched in {searched:?}");
+        assert!(searched < Duration::from_secs(5), "{searched:?}");
     }
 }
 

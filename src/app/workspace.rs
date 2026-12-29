@@ -29,7 +29,7 @@ use crate::db::{
 use crate::sql::{Filter, safety};
 use crate::ui::grid::{GridState, SearchStep};
 use crate::ui::text::fit;
-use crate::ui::viewer::ViewerState;
+use crate::ui::viewer::{MatchStep, ViewerState};
 
 const LOADING_CANCELLED: &str = "Loading was cancelled.";
 const COUNTING_CANCELLED: &str = "Counting was cancelled.";
@@ -94,6 +94,7 @@ pub(crate) enum TextField {
     TreeFilter,
     RowFilter,
     Search,
+    ViewerSearch,
 }
 
 /// What a key asks for that needs the database.
@@ -167,11 +168,13 @@ impl Workspace {
                 false => KeyContext::CellEditor,
             };
         }
-        if self.viewer.is_some() {
-            return KeyContext::Viewer;
-        }
         if let Some(field) = self.edited_field() {
             return KeyContext::Field(field);
+        }
+        if let Some(viewer) = &self.viewer {
+            return KeyContext::Viewer {
+                is_searching: viewer.search().is_some(),
+            };
         }
         match self.focus {
             Panel::Tree => KeyContext::Tree,
@@ -210,8 +213,14 @@ impl Workspace {
     }
 
     pub fn edited_field(&self) -> Option<TextField> {
-        if self.viewer.is_some() || self.cell_editor.is_some() {
+        if self.cell_editor.is_some() {
             return None;
+        }
+        if let Some(viewer) = &self.viewer {
+            let is_typing = viewer
+                .search()
+                .is_some_and(|search| search.state == SearchState::Typing);
+            return is_typing.then_some(TextField::ViewerSearch);
         }
         match self.focus {
             Panel::Tree => self.tree.filter.is_editing.then_some(TextField::TreeFilter),
@@ -322,6 +331,11 @@ impl Workspace {
                     search.input.handle_key(key);
                 }
             }
+            Some(TextField::ViewerSearch) => {
+                if let Some(input) = self.viewer.as_mut().and_then(ViewerState::search_input) {
+                    input.handle_key(key);
+                }
+            }
             None if self.focus == Panel::Editor && self.viewer.is_none() => {
                 self.editor.handle_key(key);
                 self.completion = self
@@ -348,6 +362,11 @@ impl Workspace {
             Some(TextField::Search) => {
                 if let Some(search) = &mut self.search {
                     search.input.paste(text);
+                }
+            }
+            Some(TextField::ViewerSearch) => {
+                if let Some(input) = self.viewer.as_mut().and_then(ViewerState::search_input) {
+                    input.paste(text);
                 }
             }
             None if self.focus == Panel::Editor => {
@@ -383,10 +402,49 @@ impl Workspace {
     pub fn perform_in_viewer(&mut self, action: ViewerAction) {
         match action {
             ViewerAction::Close => self.viewer = None,
+            ViewerAction::Search => {
+                if let Some(viewer) = &mut self.viewer {
+                    viewer.start_search();
+                }
+            }
+            ViewerAction::NextMatch => self.search_viewer(MatchStep::Next),
+            ViewerAction::PreviousMatch => self.search_viewer(MatchStep::Previous),
+            ViewerAction::EndSearch => {
+                if let Some(viewer) = &mut self.viewer {
+                    viewer.end_search();
+                }
+            }
             ViewerAction::EditCell if self.shows_structure() => {}
             ViewerAction::EditCell => {
                 self.change_rows(RowAction::EditCell);
             }
+        }
+    }
+
+    fn finish_viewer_search(&mut self, action: FieldAction) {
+        let Some(viewer) = &mut self.viewer else {
+            return;
+        };
+        match action {
+            FieldAction::Cancel => viewer.end_search(),
+            FieldAction::Accept => {
+                viewer.accept_search();
+                self.search_viewer(MatchStep::Next);
+            }
+        }
+    }
+
+    /// Does nothing without a search.
+    fn search_viewer(&mut self, step: MatchStep) {
+        let Some(viewer) = &mut self.viewer else {
+            return;
+        };
+        let is_found = viewer.go_to_match(step);
+        if let Some(search) = viewer.search()
+            && !is_found
+        {
+            let text = fit(search.input.text(), SEARCHED_TEXT_WIDTH).text;
+            self.notice = Some(format!("The value does not contain \"{text}\".").into());
         }
     }
 
@@ -403,6 +461,10 @@ impl Workspace {
             }
             TextField::RowFilter => self.finish_row_filter(action),
             TextField::Search => self.finish_search(action),
+            TextField::ViewerSearch => {
+                self.finish_viewer_search(action);
+                None
+            }
         }
     }
 
