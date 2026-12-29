@@ -295,6 +295,27 @@ fn q_quits() {
 }
 
 #[test]
+fn q_does_not_quit_while_something_is_open_on_top() {
+    let (mut help, _) = connected();
+    press(&mut help, KeyCode::Char('?'));
+    let mut help_in_picker = picker();
+    press(&mut help_in_picker, KeyCode::Char('?'));
+    for mut app in [
+        help,
+        help_in_picker,
+        viewing(VIEWED_JSON),
+        searching_viewer("a"),
+        recall::showing_history(),
+        recall::showing_favorites(),
+    ] {
+        let before = screen(&mut app);
+        press(&mut app, KeyCode::Char('q'));
+        assert!(!app.should_quit() && app.question.is_none());
+        assert_eq!(screen(&mut app), before);
+    }
+}
+
+#[test]
 fn lost_connection_keeps_the_workspace_and_reconnects_on_request() {
     let (mut app, first) = opened_from_url();
     app.update(AppEvent::Db(DbEvent::PasswordRequired { attempt: first }));

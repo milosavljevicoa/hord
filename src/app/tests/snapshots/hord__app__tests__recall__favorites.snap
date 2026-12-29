@@ -18,7 +18,7 @@ expression: screen(&mut showing_favorites())
 "│                                                                                                  │"
 "│                                                                                                  │"
 "│                                                                                                  │"
-"│Enter load   / search   j/k move   Esc close   d delete   q quit   ? help                         │"
+"│Enter load   / search   j/k move   Esc close   d delete   ? help                                  │"
 "╰──────────────────────────────────────────────────────────────────────────────────────────────────╯"
 "╰──────────────────────────────┴───────────────────────────────────────────────────────────────────╯"
 " ● localhost:6000   app   idle     Enter load   / search   j/k move   Esc close   d delete   ? help "

@@ -20,7 +20,7 @@ depends-on: 08-edit-rows.md
 
    | Where | Keys |
    |---|---|
-   | Outside typing | `1` `2` `3` panels, `?` help, `q` quit, `Ctrl-C` cancel, `R` reconnect after a lost connection |
+   | Outside typing | `1` `2` `3` panels, `?` help, `q` quit (not while the help, the viewer or another popup is open), `Ctrl-C` cancel, `R` reconnect after a lost connection |
    | Tree | `j`/`k` move, `h`/`l` collapse/expand, `Enter` preview, `/` filter, `r` refresh |
    | Editor | `Enter` run statement (normal) or selection (visual), `F5` run buffer, `Ctrl-Space` autocomplete, `Ctrl-O` history, `Ctrl-F` favorites, `Ctrl-S` save favorite |
    | Grid | `h` `j` `k` `l`, `g`/`G`, `n`/`p` page, `s` sort, `f` filter, `/` search, `t` structure views, `c` exact count, `Enter` viewer |

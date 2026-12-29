@@ -93,11 +93,6 @@ fn a_question_below_the_help_gets_no_answer() {
     }
     press(&mut app, KeyCode::Esc);
     assert!(app.question.is_some() && !app.should_quit());
-
-    let (mut app, _) = connected();
-    open_help(&mut app);
-    press(&mut app, KeyCode::Char('q'));
-    assert!(app.should_quit());
 }
 
 #[test]

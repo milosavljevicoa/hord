@@ -415,10 +415,7 @@ impl App {
                 self.help = Some(ViewerState::exact("Keys".to_owned(), text));
             }
             Action::CloseHelp => self.help = None,
-            Action::Quit => {
-                self.help = None;
-                self.quit_or_ask();
-            }
+            Action::Quit => self.quit_or_ask(),
             Action::Reconnect if self.is_disconnected() => {
                 self.help = None;
                 match self.question_about_changes(Leaving::Reconnect) {

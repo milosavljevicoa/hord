@@ -60,5 +60,5 @@ expression: whole_help(app)
 "│    │  q                    quit                                                             │    │"
 "│    │  R                    reconnect after a lost connection                                │    │"
 "│    │  Ctrl-C               cancel connecting, a running query, a commit or loading          │    │"
-"╰────╰ Esc close   j/k scroll   PgDn/PgUp page   g/G start/end   q quit ──── lines 1–57 of 58 ╯.2M ╯"
-" ● localhost:6000   app   idle     Esc close   j/k scroll   PgDn/PgUp page   g/G start/end   q quit "
+"╰────╰ Esc close   j/k scroll   PgDn/PgUp page   g/G start/end ───────────── lines 1–57 of 58 ╯.2M ╯"
+" ● localhost:6000   app   idle              Esc close   j/k scroll   PgDn/PgUp page   g/G start/end "

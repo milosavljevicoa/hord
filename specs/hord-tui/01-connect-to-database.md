@@ -44,7 +44,7 @@ completed: 2026-12-29
 9. `sslmode` accepts `disable`, `prefer` (default), `require`, `verify-ca` and `verify-full`. `sslrootcert` in the URL sets the CA file; without it, the system roots are used. `prefer` and `require` do not check the certificate. `verify-ca` checks the chain, and `verify-full` also checks the host name.
 10. Connecting does not freeze the interface and can be cancelled with `Ctrl-C`. A failure shows the reason and returns to the picker, or offers to retry when opened from a URL.
 11. After connecting, the screen shows the tree panel on the left, the editor top right, the grid bottom right, and a status bar. The status bar shows the connection name (or `host:port`), the active database, the query state and key hints.
-12. `1`, `2` and `3` focus the tree, editor and grid when the user is not typing text. `Tab` does **not** change panel. `q` quits when not typing. `Ctrl-C` cancels work and never quits.
+12. `1`, `2` and `3` focus the tree, editor and grid when the user is not typing text. `Tab` does **not** change panel. `q` quits when not typing and nothing is open on top. `Ctrl-C` cancels work and never quits.
 13. A lost connection shows an error and offers to reconnect with `R`. Reconnecting never reruns a query.
 14. Until spec `04-guard-writes.md` is done, `hord` refuses to open a read-only connection (from the config or the flag) and explains that read-only mode is not available yet. It must never ignore the setting silently.
 15. A panic or an error exit restores the terminal: raw mode off, normal screen, cursor visible. Any terminal size, however small, renders without a panic.

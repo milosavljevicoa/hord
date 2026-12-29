@@ -337,7 +337,7 @@ impl KeyContext {
             } => vec![HELP_POPUP, SCROLLING],
             Self::Help {
                 covers_prompt: false,
-            } => vec![HELP_POPUP, SCROLLING, QUIT, RECONNECT, CANCEL],
+            } => vec![HELP_POPUP, SCROLLING, RECONNECT, CANCEL],
             Self::Password => vec![PASSWORD, TEXT],
             Self::YesOrNo => vec![YES_OR_NO, HELP],
             Self::DangerousScript => vec![YES_OR_NO, SCROLLING_LINES, HELP],
@@ -348,8 +348,8 @@ impl KeyContext {
             Self::Review => vec![REVIEW, SCROLLING, HELP],
             Self::Picker => vec![PICKER, QUIT, HELP],
             Self::Offline => vec![QUIT, RECONNECT, CANCEL, HELP],
-            Self::History => vec![RECALL_LIST, QUIT, RECONNECT, CANCEL, HELP],
-            Self::Favorites => vec![RECALL_LIST, DELETE_FAVORITE, QUIT, RECONNECT, CANCEL, HELP],
+            Self::History => vec![RECALL_LIST, RECONNECT, CANCEL, HELP],
+            Self::Favorites => vec![RECALL_LIST, DELETE_FAVORITE, RECONNECT, CANCEL, HELP],
             Self::ListFilter => vec![LIST_FILTER, TEXT, CANCEL],
             Self::FavoriteName => vec![FAVORITE_NAME, TEXT, CANCEL],
             Self::CellEditor => vec![SAVE_CELL, CLOSE_CELL_EDITOR, VIM, CANCEL, HELP],
@@ -360,7 +360,7 @@ impl KeyContext {
                     true => VIEWER_MATCHES,
                     false => CLOSE_VIEWER,
                 };
-                vec![first, VIEWER, SCROLLING, QUIT, RECONNECT, CANCEL, HELP]
+                vec![first, VIEWER, SCROLLING, RECONNECT, CANCEL, HELP]
             }
             // The history and the favorites do not open over the viewer.
             Self::Field(field @ TextField::ViewerSearch) => vec![field_keys(field), TEXT, CANCEL],
@@ -1538,14 +1538,7 @@ mod tests {
                 .map(|hint| format!("{} {}", hint.keys, hint.text))
                 .collect()
         };
-        let usual = [
-            "Enter load",
-            "/ search",
-            "j/k move",
-            "Esc close",
-            "q quit",
-            "? help",
-        ];
+        let usual = ["Enter load", "/ search", "j/k move", "Esc close", "? help"];
         assert_eq!(texts(None), usual);
         let while_running = [&["Ctrl-C cancel"][..], &usual].concat();
         assert_eq!(texts(Some(Action::Cancel)), while_running);

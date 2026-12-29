@@ -61,7 +61,7 @@ Press `?` to see every key for the current panel.
 
 | Where | Keys |
 |---|---|
-| General | `1` `2` `3` go to tree, editor, grid · `?` help · `q` quit · `Ctrl-C` cancel · `R` reconnect |
+| General | `1` `2` `3` go to tree, editor, grid · `?` help · `q` quit (when nothing is open on top) · `Ctrl-C` cancel · `R` reconnect |
 | Tree | `j` `k` move · `h` `l` collapse, expand · `Enter` open · `/` filter · `r` refresh |
 | Editor | `Enter` run statement or selection · `F5` run all · `Ctrl-Space` autocomplete (insert mode) · `Ctrl-O` history · `Ctrl-F` favorites · `Ctrl-S` save favorite |
 | Grid | `h` `j` `k` `l` move · `g` `G` first, last row · `n` `p` page · `s` sort · `f` filter · `/` search · `t` structure · `c` exact count · `Enter` view cell |

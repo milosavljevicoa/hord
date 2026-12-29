@@ -154,7 +154,7 @@ Library paths are relative to `~/.cargo/registry/src/index.crates.io-*/`.
 - `src/db/structure.rs`: `TableStructure`, four `Listing { columns, rows }`. The aliases in its SQL are the headers on the screen.
 - `src/app/preview.rs`: `LoadedPage.columns` holds the `ColumnInfo`s and `LoadedPage.options` the filter and order **of the rows on screen**; `Preview::requested_options()` is what the user asked for last. `Preview.loading` and `counting` are structs with a `request`. To load the first page again with the same options (spec 08, after a commit), use `Task::LoadRows(preview.requested_options())`.
 - `src/app/input.rs`: `TextInput`, one editable line with a cursor, used by the tree filter, the row filter and the search; drawn by `ui/input.rs::line`. For a new text field, add a `TextField` in `app/workspace.rs`: `edited_field` decides which one takes the keys, and `is_typing`, `paste` and the hints follow from it.
-- `Workspace.viewer: Option<ViewerState>` (`ui/viewer.rs`) replaces the panels and takes all keys except `q`, `R` and `Ctrl-C`. `ViewerState::new(title, type_name, value)`; only the type name decides that a value is JSON. `style_of` holds the JSON colors. `/` searches it (`TextField::ViewerSearch`); the search and its current match live in `ViewerState`.
+- `Workspace.viewer: Option<ViewerState>` (`ui/viewer.rs`) replaces the panels and takes all keys except `R` and `Ctrl-C`. `ViewerState::new(title, type_name, value)`; only the type name decides that a value is JSON. `style_of` holds the JSON colors. `/` searches it (`TextField::ViewerSearch`); the search and its current match live in `ViewerState`.
 - `GridState`: `selected_value`, `mark_column`, `select_match`. `Workspace.search` lasts until `Esc`, also across pages; `n`, `N` and `p` do not page while it is there.
 - `Preview.structure: Option<StructurePanel>` covers the rows; keys that act on rows must check `Workspace::shows_rows`.
 
@@ -202,7 +202,7 @@ Library paths are relative to `~/.cargo/registry/src/index.crates.io-*/`.
 - `config::Folders::from_environment() -> { config, state }` replaces `config::path`.
 - **`App::update` now returns `Commands { db, store }`**, and `AppEvent` has `Store(StoreEvent)`. Inside `App`, push store work to `self.store_commands`; `update` returns it.
 - `DbEvent::StatementRan { request, outcome, elapsed }`: once for each statement that was not refused, when it ends or first pauses. `Connection::statement_ran` makes the history entry from it. `App::quit` records a statement that still runs as `cancelled`; a lost connection records it as `error`. Set `should_quit` only through `App::quit`.
-- `src/app/recall.rs`: `App.recall: Option<RecallPopup>` (`History`, `Favorites`, `SaveFavorite`), drawn by `ui/recall.rs`. It takes the keys after `Ctrl-C`, `q` and `R`. `App::recall_shortcut` handles `Ctrl-O`, `Ctrl-F` (every panel) and `Ctrl-S` (editor) before the panels and `edtui` see them. Nothing opens over the cell viewer.
+- `src/app/recall.rs`: `App.recall: Option<RecallPopup>` (`History`, `Favorites`, `SaveFavorite`), drawn by `ui/recall.rs`. It takes the keys after `Ctrl-C` and `R`. `App::recall_shortcut` handles `Ctrl-O`, `Ctrl-F` (every panel) and `Ctrl-S` (editor) before the panels and `edtui` see them. Nothing opens over the cell viewer.
 - `Editor::load(text)` replaces the text as one undo step; `Editor::take_text_to_save`. `Workspace::load_into_editor` also moves the focus.
 - `Question::{OverwriteFavorite, DeleteFavorite}`.
 
