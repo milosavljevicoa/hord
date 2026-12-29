@@ -61,6 +61,8 @@ pub(crate) enum Answer {
 pub(crate) enum Scroll {
     LineDown,
     LineUp,
+    HalfPageDown,
+    HalfPageUp,
     PageDown,
     PageUp,
     Start,
@@ -95,6 +97,10 @@ pub(crate) enum CellEditorAction {
 pub(crate) enum ViewerAction {
     Close,
     EditCell,
+    Search,
+    NextMatch,
+    PreviousMatch,
+    EndSearch,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -256,7 +262,9 @@ pub(crate) enum KeyContext {
     FavoriteName,
     CellEditor,
     CellEditorTyping,
-    Viewer,
+    Viewer {
+        is_searching: bool,
+    },
     Field(TextField),
     Tree,
     Completion,
@@ -346,7 +354,16 @@ impl KeyContext {
             Self::FavoriteName => vec![FAVORITE_NAME, TEXT, CANCEL],
             Self::CellEditor => vec![SAVE_CELL, CLOSE_CELL_EDITOR, VIM, CANCEL, HELP],
             Self::CellEditorTyping => vec![SAVE_CELL, LEAVE_MODE, CANCEL],
-            Self::Viewer => vec![VIEWER, SCROLLING, QUIT, RECONNECT, CANCEL, HELP],
+            Self::Viewer { is_searching } => {
+                // `Esc` ends the search first.
+                let first = match is_searching {
+                    true => VIEWER_MATCHES,
+                    false => CLOSE_VIEWER,
+                };
+                vec![first, VIEWER, SCROLLING, QUIT, RECONNECT, CANCEL, HELP]
+            }
+            // The history and the favorites do not open over the viewer.
+            Self::Field(field @ TextField::ViewerSearch) => vec![field_keys(field), TEXT, CANCEL],
             Self::Field(field) => {
                 let mut sections = vec![field_keys(field), TEXT];
                 sections.extend(while_typing);
@@ -405,6 +422,7 @@ impl KeyContext {
             Self::EditorNormal => vec![TYPING_SQL, COMPLETION, SELECTION, LEAVE_MODE],
             Self::CellEditor => vec![LEAVE_MODE],
             Self::History | Self::Favorites => vec![LIST_FILTER, TEXT],
+            Self::Viewer { .. } => vec![field_keys(TextField::ViewerSearch), TEXT],
             Self::EmptyGrid => vec![ROWS, MOVING, PAGES, PREVIEW, CHANGES, COPYING],
             Self::PreviewRows { .. } => vec![
                 field_keys(TextField::RowFilter),
@@ -503,7 +521,7 @@ fn field_keys(field: TextField) -> Section {
     match field {
         TextField::TreeFilter => TREE_FILTER,
         TextField::RowFilter => ROW_FILTER,
-        TextField::Search => SEARCH,
+        TextField::Search | TextField::ViewerSearch => SEARCH,
     }
 }
 
@@ -639,6 +657,16 @@ const SCROLLING: Section = Section {
             "scroll up",
         )
         .hint("scroll"),
+        on(
+            &[Key::Ctrl('d')],
+            Action::Scroll(Scroll::HalfPageDown),
+            "half a page down",
+        ),
+        on(
+            &[Key::Ctrl('u')],
+            Action::Scroll(Scroll::HalfPageUp),
+            "half a page up",
+        ),
         on(
             &[PAGE_DOWN, char(' ')],
             Action::Scroll(Scroll::PageDown),
@@ -856,21 +884,55 @@ const CLOSE_CELL_EDITOR: Section = Section {
     .hint("cancel")],
 };
 
+const CLOSE_VIEWER: Section = Section {
+    title: "Cell viewer",
+    bindings: &[on(
+        &[ESC],
+        Action::Viewer(ViewerAction::Close),
+        "close the viewer",
+    )
+    .hint("close")],
+};
+
 const VIEWER: Section = Section {
     title: "Cell viewer",
     bindings: &[
         on(
-            &[ESC],
-            Action::Viewer(ViewerAction::Close),
-            "close the viewer",
+            &[char('/')],
+            Action::Viewer(ViewerAction::Search),
+            "search the value",
         )
-        .hint("close"),
+        .hint("search"),
         on(
             &[char('e')],
             Action::Viewer(ViewerAction::EditCell),
             "edit the cell (only in a table)",
         )
         .hint("edit"),
+    ],
+};
+
+const VIEWER_MATCHES: Section = Section {
+    title: "Search",
+    bindings: &[
+        on(
+            &[char('n')],
+            Action::Viewer(ViewerAction::NextMatch),
+            "next match",
+        )
+        .hint("next/previous match"),
+        on(
+            &[char('N')],
+            Action::Viewer(ViewerAction::PreviousMatch),
+            "previous match",
+        )
+        .hint("next/previous match"),
+        on(
+            &[ESC],
+            Action::Viewer(ViewerAction::EndSearch),
+            "end the search",
+        )
+        .hint("end search"),
     ],
 };
 
@@ -1369,10 +1431,10 @@ mod tests {
             KeyContext::FavoriteName,
             KeyContext::CellEditor,
             KeyContext::CellEditorTyping,
-            KeyContext::Viewer,
             KeyContext::Field(TextField::TreeFilter),
             KeyContext::Field(TextField::RowFilter),
             KeyContext::Field(TextField::Search),
+            KeyContext::Field(TextField::ViewerSearch),
             KeyContext::Tree,
             KeyContext::Completion,
             KeyContext::EditorNormal,
@@ -1393,6 +1455,7 @@ mod tests {
             contexts.push(KeyContext::Help {
                 covers_prompt: flag,
             });
+            contexts.push(KeyContext::Viewer { is_searching: flag });
             contexts.push(KeyContext::ResultRows { is_searching: flag });
             contexts.extend(destinations.map(|destination| KeyContext::LeaveChanges {
                 destination,

@@ -129,13 +129,14 @@ fn a_question_mark_is_text_while_the_user_types() {
 /// Catches a key that works without a definition, and so without help.
 #[test]
 fn keys_outside_the_help_do_nothing() {
-    let places: [fn() -> App; 9] = [
+    let places: [fn() -> App; 10] = [
         picker,
         || connected().0,
         previewing,
         showing_structure,
         || searching("row 1"),
         || viewing(VIEWED_JSON),
+        || searching_viewer("a"),
         recall::showing_history,
         recall::showing_favorites,
         changes::reviewing,

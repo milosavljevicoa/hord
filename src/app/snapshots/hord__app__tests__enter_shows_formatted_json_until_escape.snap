@@ -21,4 +21,4 @@ expression: screen(&mut app)
 "│                                                                                                  │"
 "│                                                                                                  │"
 "╰────────────────────────────────────────────────────────────────────────────────── lines 1–8 of 8 ╯"
-" ● localhost:6000   app   running, 0 ms    Ctrl-C cancel   Esc close   e edit   j/k scroll   ? help "
+" ● localhost:6000   app   running, 0 ms      Ctrl-C cancel   Esc close   / search   e edit   ? help "

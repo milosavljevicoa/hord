@@ -9,8 +9,8 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use super::grid::NULL;
 use super::text::{fit, visible_symbol, with_thousands_separators};
-use super::{hints, theme};
-use crate::app::{Hint, Scroll};
+use super::{hints, input, theme};
+use crate::app::{Hint, Scroll, Search, SearchState, TextInput};
 use crate::json::{self, JsonTokenKind};
 
 const TAB: &str = "    ";
@@ -30,6 +30,16 @@ pub struct ViewerState {
     width: u16,
     height: u16,
     first_line: usize,
+    search: Option<Search>,
+    /// Where the search is in the text.
+    current_match: Option<Range<usize>>,
+}
+
+/// Where a search goes. It continues at the other end of the text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MatchStep {
+    Next,
+    Previous,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,6 +91,8 @@ impl ViewerState {
             width: 0,
             height: 0,
             first_line: 0,
+            search: None,
+            current_match: None,
         }
     }
 
@@ -91,9 +103,12 @@ impl ViewerState {
 
     pub(crate) fn scroll(&mut self, scroll: Scroll) {
         let page = self.page_height().cast_signed();
+        let half_page = (page / 2).max(1);
         match scroll {
             Scroll::LineDown => self.scroll_by(1),
             Scroll::LineUp => self.scroll_by(-1),
+            Scroll::HalfPageDown => self.scroll_by(half_page),
+            Scroll::HalfPageUp => self.scroll_by(-half_page),
             Scroll::PageDown => self.scroll_by(page),
             Scroll::PageUp => self.scroll_by(-page),
             Scroll::Start => self.first_line = 0,
@@ -105,6 +120,104 @@ impl ViewerState {
     pub fn scroll_by(&mut self, lines: isize) {
         let line = self.first_line.saturating_add_signed(lines);
         self.first_line = line.min(self.last_scroll());
+    }
+
+    pub(crate) fn search(&self) -> Option<&Search> {
+        self.search.as_ref()
+    }
+
+    pub(crate) fn search_input(&mut self) -> Option<&mut TextInput> {
+        self.search.as_mut().map(|search| &mut search.input)
+    }
+
+    pub(crate) fn start_search(&mut self) {
+        self.current_match = None;
+        self.search = Some(Search::default());
+    }
+
+    pub(crate) fn end_search(&mut self) {
+        self.current_match = None;
+        self.search = None;
+    }
+
+    /// An empty text ends the search.
+    pub(crate) fn accept_search(&mut self) {
+        match &mut self.search {
+            Some(search) if !search.input.text().is_empty() => {
+                search.state = SearchState::Browsing;
+            }
+            _ => self.end_search(),
+        }
+    }
+
+    /// Starts at the current match, or at the top of the screen if that match is not visible.
+    /// Ignores case. If nothing matches, the text does not move and the answer is `false`.
+    pub(crate) fn go_to_match(&mut self, step: MatchStep) -> bool {
+        let wanted = self.wanted();
+        let visible = self.visible_text();
+        let current = self
+            .current_match
+            .as_ref()
+            .map(|current| current.start)
+            .filter(|start| visible.contains(start));
+        let end = self.text.len();
+        let found = match step {
+            MatchStep::Next => {
+                let after_current = |start| start + first_char_length(&self.text[start..]);
+                let start = current.map_or(visible.start, after_current);
+                matches(&self.text, start..end, &wanted)
+                    .next()
+                    .or_else(|| matches(&self.text, 0..start, &wanted).next())
+            }
+            MatchStep::Previous => {
+                let start = current.unwrap_or(visible.start);
+                matches(&self.text, 0..start, &wanted)
+                    .next_back()
+                    .or_else(|| matches(&self.text, start..end, &wanted).next_back())
+            }
+        };
+        let Some(found) = found else {
+            return false;
+        };
+        if !visible.contains(&found.start) {
+            let lines_up_to_match = self.lines.partition_point(|line| line.start <= found.start);
+            let line = lines_up_to_match.saturating_sub(1);
+            let centered = line.saturating_sub(self.page_height() / 2);
+            self.first_line = centered.min(self.last_scroll());
+        }
+        self.current_match = Some(found);
+        true
+    }
+
+    /// The characters to search, in lower case. There are none while the user still types.
+    fn wanted(&self) -> Vec<char> {
+        self.search
+            .as_ref()
+            .filter(|search| search.state == SearchState::Browsing)
+            .map(|search| search.input.text().chars().flat_map(char::to_lowercase))
+            .map(Iterator::collect)
+            .unwrap_or_default()
+    }
+
+    /// The matches on the screen, also those that begin above it.
+    fn visible_matches(&self) -> Vec<Range<usize>> {
+        let wanted = self.wanted();
+        let visible = self.visible_text();
+        let start = self.text[..visible.start]
+            .char_indices()
+            .rev()
+            .take(wanted.len())
+            .last()
+            .map_or(visible.start, |(index, _)| index);
+        matches(&self.text, start..visible.end, &wanted).collect()
+    }
+
+    fn visible_text(&self) -> Range<usize> {
+        match self.visible_lines() {
+            [] => 0..0,
+            [first, .., last] => first.start..last.end,
+            [only] => only.clone(),
+        }
     }
 
     fn page_height(&self) -> usize {
@@ -169,6 +282,45 @@ pub(super) fn style_of(kind: JsonTokenKind) -> Style {
         JsonTokenKind::Punctuation => Style::new().dim(),
         JsonTokenKind::Invalid => Style::new().fg(Color::Red),
     }
+}
+
+/// Every match that starts in this part of the text. `wanted` must be in lower case, and nothing
+/// matches if it is empty.
+fn matches<'a>(
+    text: &'a str,
+    starts: Range<usize>,
+    wanted: &'a [char],
+) -> impl DoubleEndedIterator<Item = Range<usize>> + 'a {
+    let first = starts.start;
+    text[starts].char_indices().filter_map(move |(index, _)| {
+        let start = first + index;
+        let length = match_length(&text[start..], wanted)?;
+        Some(start..start + length)
+    })
+}
+
+/// How much of the start of the text matches. Compares without a copy, because the lower case of a
+/// character can have another length.
+fn match_length(text: &str, wanted: &[char]) -> Option<usize> {
+    let mut rest = wanted.iter();
+    for (index, character) in text.char_indices() {
+        if rest.as_slice().is_empty() {
+            break;
+        }
+        for lowercase in character.to_lowercase() {
+            if rest.next().is_some_and(|wanted| *wanted != lowercase) {
+                return None;
+            }
+        }
+        if rest.as_slice().is_empty() {
+            return Some(index + character.len_utf8());
+        }
+    }
+    None
+}
+
+fn first_char_length(text: &str) -> usize {
+    text.chars().next().map_or(0, char::len_utf8)
 }
 
 fn displayable(value: &str) -> String {
@@ -240,15 +392,40 @@ pub(crate) fn render(viewer: &mut ViewerState, hints: &[Hint], frame: &mut Frame
         keys.spans.insert(0, " ".into());
         keys.push_span(" ");
     }
+    let mut block = block.title(theme::title(title, true));
+    if let Some(search) = &viewer.search {
+        block = block.title_bottom(input::search_line(search, area.width / 2));
+    }
     let block = block
-        .title(theme::title(title, true))
         .title_bottom(keys)
         .title_bottom(Line::from(position).dim().right_aligned());
     frame.render_widget(block, area);
 
     let styles = viewer.styles();
+    let matches = viewer.visible_matches();
     for (row, line) in inner.rows().zip(viewer.visible_lines()) {
         render_line(&viewer.text, line, &styles, row, frame.buffer_mut());
+        for found in &matches {
+            highlight(
+                &viewer.text,
+                line,
+                found,
+                theme::search_match(),
+                row,
+                frame.buffer_mut(),
+            );
+        }
+        // Last, because matches can overlap.
+        if let Some(current) = &viewer.current_match {
+            highlight(
+                &viewer.text,
+                line,
+                current,
+                theme::selected_range(),
+                row,
+                frame.buffer_mut(),
+            );
+        }
     }
 }
 
@@ -290,6 +467,34 @@ fn render_line(
         position = end;
     }
     draw(position..line.end, Style::new());
+}
+
+/// Colors the part of a drawn line that is in the range.
+fn highlight(
+    text: &str,
+    line: &Range<usize>,
+    range: &Range<usize>,
+    style: Style,
+    area: Rect,
+    buffer: &mut Buffer,
+) {
+    let start = range.start.max(line.start);
+    let end = range.end.min(line.end);
+    if start >= end {
+        return;
+    }
+    let width_of = |part: Range<usize>| -> u16 {
+        let graphemes = text[part].graphemes(true);
+        graphemes
+            .map(|grapheme| visible_symbol(grapheme).cell_width())
+            .sum()
+    };
+    let part = Rect {
+        x: area.x + width_of(line.start..start),
+        width: width_of(start..end),
+        ..area
+    };
+    buffer.set_style(part.intersection(area), Style::reset().patch(style));
 }
 
 #[cfg(test)]
@@ -334,6 +539,74 @@ mod tests {
             let viewer = viewer(type_name, json);
             assert_eq!((viewer.kind, viewer.text.as_str()), (Kind::Text, json));
         }
+    }
+
+    #[test]
+    fn half_pages_scroll_by_half_the_height_and_at_least_one_line() {
+        let text = "line\n".repeat(100);
+        for (height, half) in [(10, 5), (7, 3), (1, 1)] {
+            let mut viewer = viewer("text", &text);
+            viewer.fit_to(Rect::new(0, 0, 40, height));
+            viewer.scroll(Scroll::HalfPageDown);
+            viewer.scroll(Scroll::HalfPageDown);
+            assert_eq!(viewer.first_line, 2 * half);
+            viewer.scroll(Scroll::HalfPageUp);
+            assert_eq!(viewer.first_line, half);
+        }
+    }
+
+    fn searching(text: &str, wanted: &str, height: u16) -> ViewerState {
+        let mut viewer = viewer("text", text);
+        viewer.fit_to(Rect::new(0, 0, 40, height));
+        viewer.start_search();
+        viewer.search_input().unwrap().paste(wanted);
+        viewer.accept_search();
+        viewer
+    }
+
+    #[test]
+    fn search_ignores_case_and_continues_at_the_other_end() {
+        let mut viewer = searching("ÄPFEL İx äpfel", "äpfel", 5);
+        let mut go = |step| {
+            assert!(viewer.go_to_match(step));
+            viewer.current_match.clone().unwrap().start
+        };
+        assert_eq!(go(MatchStep::Next), 0);
+        assert_eq!(go(MatchStep::Next), 11);
+        assert_eq!(go(MatchStep::Next), 0);
+        assert_eq!(go(MatchStep::Previous), 11);
+        assert_eq!(go(MatchStep::Previous), 0);
+        assert!(!searching("abc", "abcd", 5).go_to_match(MatchStep::Next));
+        assert!(!searching("", "a", 5).go_to_match(MatchStep::Previous));
+    }
+
+    #[test]
+    fn search_scrolls_to_the_match_and_starts_where_the_user_is() {
+        let text: String = (0..100).map(|n| format!("line {n}.\n")).collect();
+        let mut viewer = searching(&text, "5.", 10);
+        let line_of_match = |viewer: &mut ViewerState, step| {
+            assert!(viewer.go_to_match(step));
+            let start = viewer.current_match.clone().unwrap().start;
+            assert!(viewer.visible_text().contains(&start));
+            text[..start].matches('\n').count()
+        };
+        assert_eq!(line_of_match(&mut viewer, MatchStep::Next), 5);
+        assert_eq!(viewer.first_line, 0, "it was visible");
+        assert_eq!(line_of_match(&mut viewer, MatchStep::Next), 15);
+        assert_eq!(viewer.first_line, 10);
+        viewer.scroll_by(40);
+        assert_eq!(line_of_match(&mut viewer, MatchStep::Next), 55);
+        viewer.scroll(Scroll::Start);
+        assert_eq!(line_of_match(&mut viewer, MatchStep::Previous), 95);
+    }
+
+    #[test]
+    fn matches_that_wrap_are_visible_from_both_sides() {
+        let mut viewer = searching("abcdef", "cd", 1);
+        viewer.fit_to(Rect::new(0, 0, 3, 1));
+        assert_eq!(viewer.visible_matches(), vec![2..4; 1]);
+        viewer.scroll_by(1);
+        assert_eq!(viewer.visible_matches(), vec![2..4; 1]);
     }
 
     #[test]

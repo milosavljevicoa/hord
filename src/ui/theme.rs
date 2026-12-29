@@ -40,6 +40,11 @@ pub fn selected_range() -> Style {
     Style::new().bg(ACCENT).fg(Color::Black)
 }
 
+/// A match of the search. The one that the user is at looks like a selected range instead.
+pub fn search_match() -> Style {
+    Style::new().bg(Color::Yellow).fg(Color::Black)
+}
+
 /// Stands out from the text and from a selected range.
 pub fn cursor() -> Style {
     Style::new().fg(Color::Reset).bg(Color::Reset).reversed()

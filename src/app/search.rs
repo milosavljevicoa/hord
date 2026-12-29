@@ -1,7 +1,8 @@
 use super::input::TextInput;
 
-/// A search in the loaded rows. It lasts until the user ends it, also when the rows change.
-#[derive(Default)]
+/// A search in the loaded rows or in the viewer. It lasts until the user ends it, also when the
+/// rows change.
+#[derive(Debug, Default)]
 pub(crate) struct Search {
     pub input: TextInput,
     pub state: SearchState,

@@ -45,7 +45,7 @@ use recall::RecallAction;
 pub(crate) use recall::{DraftState, Entry, EntryList, FavoriteDraft, RecallPopup};
 use row_changes::COMMIT_RUNNING;
 pub(crate) use row_changes::{CommitReview, CommitState, change_count};
-pub(crate) use search::SearchState;
+pub(crate) use search::{Search, SearchState};
 pub(crate) use structure::{StructureContent, StructurePanel};
 pub(crate) use tree::{Tree, TreeNode};
 use workspace::Task;
@@ -526,6 +526,7 @@ impl App {
             && let Some(viewer) = &mut workspace.viewer
         {
             viewer.scroll(scroll);
+            workspace.notice = None;
         }
     }
 
@@ -1031,7 +1032,12 @@ impl Question {
                 // Drawing stops it at the last line.
                 Scroll::LineDown => *line = line.saturating_add(1),
                 Scroll::LineUp => *line = line.saturating_sub(1),
-                Scroll::PageDown | Scroll::PageUp | Scroll::Start | Scroll::End => {}
+                Scroll::HalfPageDown
+                | Scroll::HalfPageUp
+                | Scroll::PageDown
+                | Scroll::PageUp
+                | Scroll::Start
+                | Scroll::End => {}
             },
             _ => {}
         }

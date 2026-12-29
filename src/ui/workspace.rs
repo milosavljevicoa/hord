@@ -12,7 +12,7 @@ use super::text::fit;
 use super::{
     cell_editor, completion, editor, input, preview, result, status_bar, theme, tree, viewer,
 };
-use crate::app::{CommitState, GridContent, Hint, Link, Panel, PanelAreas, SearchState, Workspace};
+use crate::app::{CommitState, GridContent, Hint, Link, Panel, PanelAreas, Workspace};
 
 const TREE_WIDTH: u16 = 32;
 /// Neighboring panels overlap by one cell.
@@ -92,10 +92,7 @@ fn render_panels(workspace: &mut Workspace, frame: &mut Frame, area: Rect) {
     let is_grid_focused = workspace.focus == Panel::Grid;
     let mut grid_block = panel_block(Panel::Grid, workspace.focus);
     if let Some(search) = &workspace.search {
-        let is_typing = search.state == SearchState::Typing;
-        let mut line = input::line(" /", &search.input, is_typing, grid_area.width / 2);
-        line.push_span(" ");
-        grid_block = grid_block.title_bottom(line);
+        grid_block = grid_block.title_bottom(input::search_line(search, grid_area.width / 2));
     }
     match &mut workspace.grid {
         GridContent::Preview(preview) => {
