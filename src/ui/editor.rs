@@ -4,7 +4,7 @@ use edtui::{EditorMode, EditorTheme, EditorView, Highlight, Index2};
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Style, Stylize};
-use ratatui::text::Line;
+use ratatui::text::{Line, Span};
 use ratatui::widgets::Block;
 
 use super::text::fit;
@@ -23,22 +23,24 @@ pub enum Language {
     Plain,
 }
 
+/// Where the border shows the Vim mode and the search pattern.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModePosition {
+    /// For an editor whose bottom border can hold the title of the panel below.
+    TopRight,
+    BottomLeft,
+}
+
 pub fn render(
     editor: &mut Editor,
     language: Language,
+    mode_position: ModePosition,
     is_focused: bool,
     block: Block,
     frame: &mut Frame,
     area: Rect,
 ) {
-    let mut mode = Line::from(format!(" {} ", mode_name(editor.mode())).bold());
-    if editor.mode() == EditorMode::Search {
-        // Not on the bottom border, because the panel below can have its title there.
-        let pattern = format!(" /{}", editor.state.search_pattern());
-        mode.spans
-            .insert(0, fit(&pattern, area.width / 2).text.into());
-    }
-    let block = block.title_top(mode.right_aligned());
+    let block = with_mode(block, editor, mode_position, area.width / 2);
     let text_area = block.inner(area);
     frame.render_widget(block, area);
     // `edtui` never returns when a line holds a character that is wider than the area.
@@ -66,6 +68,30 @@ pub fn render(
         .tab_width(TAB_WIDTH.into())
         .theme(theme);
     frame.render_widget(view, text_area);
+}
+
+/// The mode is next to the corner, so it does not move while the user types a pattern.
+fn with_mode<'a>(
+    block: Block<'a>,
+    editor: &Editor,
+    position: ModePosition,
+    max_pattern_width: u16,
+) -> Block<'a> {
+    let mode = format!(" {} ", mode_name(editor.mode())).bold();
+    let pattern = (editor.mode() == EditorMode::Search).then(|| editor.state.search_pattern());
+    let fit_pattern = |text: String| Span::from(fit(&text, max_pattern_width).text);
+    match position {
+        ModePosition::TopRight => {
+            let pattern = pattern.map(|pattern| fit_pattern(format!(" /{pattern}")));
+            let line: Line = pattern.into_iter().chain([mode]).collect();
+            block.title_top(line.right_aligned())
+        }
+        ModePosition::BottomLeft => {
+            let pattern = pattern.map(|pattern| fit_pattern(format!("/{pattern} ")));
+            let line: Line = [mode].into_iter().chain(pattern).collect();
+            block.title_bottom(line)
+        }
+    }
 }
 
 /// The parts of the text that have a color, in order.

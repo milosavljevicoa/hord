@@ -1,5 +1,5 @@
 //! The look of the app. Only the 16 colors of the terminal are used, so it follows the user's
-//! theme. Bright ones are avoided, because some themes use those for greys, and muted text is dim
+//! theme. The one exception is `current_row`, because none of the 16 is a soft background. Bright ones are avoided, because some themes use those for greys, and muted text is dim
 //! instead of grey for the same reason.
 
 use ratatui::buffer::Buffer;
@@ -27,6 +27,12 @@ pub fn selected(is_focused: bool) -> Style {
     } else {
         accent().bold()
     }
+}
+
+/// The row of the selected cell. It sets the text color too, so that text is readable in light and
+/// dark themes.
+pub fn current_row() -> Style {
+    Style::new().bg(Color::Indexed(237)).fg(Color::Indexed(252))
 }
 
 /// Text or rows that the user selected to copy or run.

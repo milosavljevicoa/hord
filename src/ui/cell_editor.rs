@@ -4,7 +4,7 @@ use ratatui::style::Stylize;
 use ratatui::text::Line;
 use ratatui::widgets::{Clear, Paragraph, Wrap};
 
-use super::editor::{self, Language};
+use super::editor::{self, Language, ModePosition};
 use super::text::fit;
 use super::theme;
 use crate::app::CellEditor;
@@ -22,11 +22,11 @@ pub fn render(cell_editor: &mut CellEditor, frame: &mut Frame, area: Rect) {
         area.centered(Constraint::Max(SMALL_WIDTH), Constraint::Max(SMALL_HEIGHT))
     };
     let title = format!(" Edit {} ", cell_editor.title);
-    let mode_width = 10;
-    let title = fit(&title, area.width.saturating_sub(mode_width)).text;
+    let borders_width = 2;
+    let title = fit(&title, area.width.saturating_sub(borders_width)).text;
     let mut block = theme::block(true).title(theme::title(title, true));
     if !cell_editor.has_value() {
-        block = block.title_bottom(NO_VALUE);
+        block = block.title_bottom(Line::from(NO_VALUE).right_aligned());
     }
     let error_height = if cell_editor.error.is_some() {
         ERROR_HEIGHT
@@ -48,6 +48,7 @@ pub fn render(cell_editor: &mut CellEditor, frame: &mut Frame, area: Rect) {
     editor::render(
         &mut cell_editor.editor,
         language,
+        ModePosition::BottomLeft,
         true,
         block,
         frame,

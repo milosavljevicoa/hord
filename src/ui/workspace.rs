@@ -82,6 +82,7 @@ fn render_panels(workspace: &mut Workspace, frame: &mut Frame, area: Rect) {
     editor::render(
         &mut workspace.editor,
         editor::Language::Sql,
+        editor::ModePosition::TopRight,
         workspace.focus == Panel::Editor,
         panel_block(Panel::Editor, workspace.focus),
         frame,

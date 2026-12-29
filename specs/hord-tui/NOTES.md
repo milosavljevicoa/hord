@@ -266,6 +266,6 @@ Library paths are relative to `~/.cargo/registry/src/index.crates.io-*/`.
 **Measured on the finished release build**: picker 10 to 21 ms; 10 million rows of 200 characters: 47 MB RSS at the row limit.
 
 ## Softer look (after spec 09)
-- `src/ui/theme.rs` holds the shared styles: `block`, `title`, `selected`, `selected_range`, `cursor`, `accent`, `muted`. Take styles from there. Only the terminal's 16 colors, no bright ones; cyan is the accent, dim is for minor text, and red, yellow and green only carry meaning.
+- `src/ui/theme.rs` holds the shared styles: `block`, `title`, `selected`, `current_row`, `selected_range`, `cursor`, `accent`, `muted`. Take styles from there. Only the terminal's 16 colors, no bright ones, except for the soft grey of `current_row`; cyan is the accent, dim is for minor text, and red, yellow and green only carry meaning.
 - `hints::line` and `hints::lines` return styled `Line`s. The status bar has its state on the left and its hints on the right.
 - The panels share their borders (`SHARED_BORDER` in `ui/workspace.rs`), so their areas overlap by one cell. The grid is drawn after the editor, and its title is on the shared line, so the editor must have no title at the bottom. `theme::highlight_border` then colors the focused panel.

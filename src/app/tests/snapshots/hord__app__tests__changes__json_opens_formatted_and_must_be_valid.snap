@@ -4,7 +4,7 @@ expression: screen(&mut app)
 ---
 "Invalid JSON, not saved: line 2, column 1: expected a key in double quotes or }                     "
 "                                                                                                    "
-"╭ Edit public.customers.body (jsonb) ────────────────────────────────────────────────────── INSERT ╮"
+"╭ Edit public.customers.body (jsonb) ──────────────────────────────────────────────────────────────╮"
 "│{                                                                                                 │"
 "│,  "a": 1                                                                                         │"
 "│}                                                                                                 │"
@@ -20,5 +20,5 @@ expression: screen(&mut app)
 "│                                                                                                  │"
 "│                                                                                                  │"
 "│                                                                                                  │"
-"╰──────────────────────────────────────────────────────────────────────────────────────────────────╯"
+"╰ INSERT ──────────────────────────────────────────────────────────────────────────────────────────╯"
 " ● localhost:6000   app   idle                                        Ctrl-S save   Esc normal mode "

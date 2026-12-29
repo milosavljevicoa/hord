@@ -345,6 +345,7 @@ impl GridState {
 }
 
 pub fn render(grid: &mut GridState, is_focused: bool, area: Rect, buffer: &mut Buffer) {
+    let full_area = area;
     let marks_width = match grid.row_marks.is_empty() {
         true => 0,
         false => MARKS_WIDTH.min(area.width),
@@ -352,6 +353,9 @@ pub fn render(grid: &mut GridState, is_focused: bool, area: Rect, buffer: &mut B
     let [marks_area, area] =
         Layout::horizontal([Constraint::Length(marks_width), Constraint::Fill(1)]).areas(area);
     grid.scroll_to_selection(area);
+    if is_focused && !grid.is_selecting_rows() {
+        highlight_current_row(grid, full_area, buffer);
+    }
     render_row_marks(grid, marks_area, buffer);
     let separator_style = Style::new().add_modifier(Modifier::DIM);
     for (column, column_area) in grid.visible_columns(area) {
@@ -363,6 +367,17 @@ pub fn render(grid: &mut GridState, is_focused: bool, area: Rect, buffer: &mut B
                 buffer.set_stringn(x, y, SEPARATOR, space, separator_style);
             }
         }
+    }
+}
+
+/// Goes below everything else in the row, which keeps this background unless it has its own.
+fn highlight_current_row(grid: &GridState, area: Rect, buffer: &mut Buffer) {
+    if grid.rows.is_empty() {
+        return;
+    }
+    let line = usize::from(HEADER_HEIGHT) + grid.selected_row - grid.view.offset;
+    if let Some(row_area) = area.rows().nth(line) {
+        buffer.set_style(row_area, theme::current_row());
     }
 }
 
@@ -599,6 +614,27 @@ mod tests {
             colors,
             [Color::Green, Color::Yellow, Color::Red].map(|color| (color, color))
         );
+    }
+
+    #[test]
+    fn current_row_is_filled_and_its_cell_differs() {
+        let mut grid = numbers(3);
+        grid.mark_row(1, RowMark::Edited);
+        grid.select_cell(1, 1);
+        let row_background = theme::current_row().bg.unwrap();
+        let buffer = draw(&mut grid, 20, 4);
+        for x in 0..20 {
+            assert_eq!(buffer[(x, 2)].bg, row_background);
+            assert_eq!(buffer[(x, 1)].bg, Color::Reset);
+            // The selected cell, `square`, is filled with its reversed text color.
+            let is_selected_cell = (6..12).contains(&x);
+            let is_reversed = buffer[(x, 2)].modifier.contains(Modifier::REVERSED);
+            assert_eq!(is_reversed, is_selected_cell);
+        }
+
+        let mut unfocused = Buffer::empty(Rect::new(0, 0, 20, 4));
+        render(&mut grid, false, unfocused.area, &mut unfocused);
+        assert_eq!(unfocused[(0, 2)].bg, Color::Reset);
     }
 
     #[test]
