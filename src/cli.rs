@@ -215,10 +215,10 @@ pub fn usage() -> String {
         "\
 Usage:
   {APP_NAME}                      pick from saved connections
-  {APP_NAME} prod                 open a saved connection
+  {APP_NAME} local                open a saved connection
   {APP_NAME} postgres://…         open a URL (also postgresql://)
-  {APP_NAME} prod --read-only     force read-only
-  {APP_NAME} add prod <url>       save a connection"
+  {APP_NAME} local --read-only    force read-only
+  {APP_NAME} add local <url>      save a connection"
     )
 }
 
@@ -230,7 +230,7 @@ Sample {}:
 [connections.local]
 url = \"postgres://user@localhost:5432/app\"
 
-[connections.prod]
+[connections.reporting]
 url = \"postgres://readonly:secret@db.example.com/app?sslmode=verify-full\"
 read_only = true",
         path.display()
