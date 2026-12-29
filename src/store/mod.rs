@@ -1,7 +1,7 @@
 //! What `hord` remembers between runs, in files that the user can read and edit.
 
 mod favorites;
-mod files;
+pub(crate) mod files;
 mod history;
 
 use std::io;

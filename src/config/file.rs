@@ -5,9 +5,11 @@ use std::path::{Path, PathBuf};
 
 use thiserror::Error;
 use toml::{Table, Value};
+use toml_edit::{DocumentMut, Item};
 
 use super::ConnectionSpec;
 use crate::db::target::ConnectTarget;
+use crate::store::files::{self, PRIVATE_FILE};
 
 const READABLE_BY_OTHERS: u32 = 0o044;
 
@@ -31,6 +33,10 @@ pub enum ConfigError {
     },
     #[error("invalid configuration in {}: {problem}", .path.display())]
     Invalid { path: PathBuf, problem: String },
+    #[error("cannot write {}: {source}", .path.display())]
+    Write { path: PathBuf, source: io::Error },
+    #[error("a connection named `{name}` already exists in {}", .path.display())]
+    NameTaken { name: String, path: PathBuf },
 }
 
 /// A missing file means no saved connections.
@@ -44,12 +50,7 @@ pub fn load(path: &Path) -> Result<Config, ConfigError> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Config::default()),
         Err(error) => return Err(read_error(error)),
     };
-    let table = parse_toml(&text, path)?;
-    let entries = parse_connections(table).map_err(|problem| ConfigError::Invalid {
-        path: path.to_owned(),
-        problem,
-    })?;
-
+    let entries = parse_entries(&text, path)?;
     let holds_password = entries.iter().any(|entry| entry.target.has_password());
     let mode = fs::metadata(path).map_err(read_error)?.permissions().mode();
     let exposed = holds_password && mode & READABLE_BY_OTHERS != 0;
@@ -61,6 +62,92 @@ pub fn load(path: &Path) -> Result<Config, ConfigError> {
                 path.display()
             )
         }),
+    })
+}
+
+/// Saves a new connection and keeps the rest of the file as the user wrote it.
+pub fn add(path: &Path, name: &str, url: &str, read_only: bool) -> Result<(), ConfigError> {
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(source) => {
+            return Err(ConfigError::Read {
+                path: path.to_owned(),
+                source,
+            });
+        }
+    };
+    let saved = parse_entries(&text, path)?;
+    if saved
+        .iter()
+        .any(|entry| entry.spec.name.as_deref() == Some(name))
+    {
+        return Err(ConfigError::NameTaken {
+            name: name.to_owned(),
+            path: path.to_owned(),
+        });
+    }
+    let new_text =
+        with_connection(&text, name, url, read_only).map_err(|problem| ConfigError::Invalid {
+            path: path.to_owned(),
+            problem,
+        })?;
+    // Never replaces a file that works with one that does not.
+    let entries = parse_entries(&new_text, path)?;
+    let holds_password = entries.iter().any(|entry| entry.target.has_password());
+    write(path, &new_text, holds_password).map_err(|source| ConfigError::Write {
+        path: path.to_owned(),
+        source,
+    })
+}
+
+fn with_connection(text: &str, name: &str, url: &str, read_only: bool) -> Result<String, String> {
+    let mut document: DocumentMut = text
+        .parse()
+        .map_err(|_| "the file cannot be edited".to_owned())?;
+    let mut implicit = toml_edit::Table::new();
+    implicit.set_implicit(true);
+    let connections = document
+        .entry("connections")
+        .or_insert(Item::Table(implicit));
+    if connections.is_inline_table() {
+        *connections = std::mem::take(connections)
+            .into_table()
+            .map_or(Item::None, Item::Table);
+    }
+    let connections = connections
+        .as_table_mut()
+        .ok_or("`connections` must be a table")?;
+
+    let mut entry = toml_edit::Table::new();
+    entry["url"] = toml_edit::value(url);
+    if read_only {
+        entry["read_only"] = toml_edit::value(true);
+    }
+    if !text.trim().is_empty() {
+        entry.decor_mut().set_prefix("\n");
+    }
+    connections.insert(name, Item::Table(entry));
+    Ok(document.to_string())
+}
+
+/// A file with a password becomes private. Otherwise it keeps its mode.
+fn write(path: &Path, text: &str, holds_password: bool) -> io::Result<()> {
+    files::create_folder_of(path)?;
+    let mode = match fs::metadata(path) {
+        Ok(metadata) if !holds_password => metadata.permissions().mode() & 0o777,
+        Ok(_) => PRIVATE_FILE,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => PRIVATE_FILE,
+        Err(error) => return Err(error),
+    };
+    files::replace(path, text.as_bytes(), mode)
+}
+
+fn parse_entries(text: &str, path: &Path) -> Result<Vec<Entry>, ConfigError> {
+    let table = parse_toml(text, path)?;
+    parse_connections(table).map_err(|problem| ConfigError::Invalid {
+        path: path.to_owned(),
+        problem,
     })
 }
 
@@ -180,6 +267,70 @@ mod tests {
     fn missing_file_means_no_connections() {
         let config = load(Path::new("/nonexistent/config.toml")).unwrap();
         assert_eq!(config, Config::default());
+    }
+
+    #[test]
+    fn added_connections_keep_the_rest_of_the_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("new/config.toml");
+        add(&path, "local", "postgres://me@h/d", false).unwrap();
+        let first = "[connections.local]\nurl = \"postgres://me@h/d\"\n";
+        assert_eq!(fs::read_to_string(&path).unwrap(), first);
+
+        let commented = format!("# mine\n{first}# end\n");
+        fs::write(&path, &commented).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        let mode = || fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        add(&path, "a.b", "postgres://h/d", true).unwrap();
+        assert_eq!(mode(), 0o644);
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.starts_with(&format!("# mine\n{first}")), "{text}");
+        assert!(text.contains("# end"), "{text}");
+        add(&path, "secret", "postgres://me:pw@h/d", false).unwrap();
+        assert_eq!(mode(), 0o600);
+
+        let saved: Vec<_> = load(&path)
+            .unwrap()
+            .connections
+            .iter()
+            .map(|spec| (spec.label(), spec.read_only))
+            .collect();
+        let expected = [("a.b", true), ("local", false), ("secret", false)];
+        assert_eq!(
+            saved,
+            expected.map(|(name, read_only)| (name.to_owned(), read_only))
+        );
+    }
+
+    #[test]
+    fn adding_works_for_every_way_to_write_the_table() {
+        for text in [
+            "connections = { a = { url = 'postgres://h/d' } }",
+            "connections.a.url = 'postgres://h/d'",
+            "[connections]\na = { url = 'postgres://h/d' }",
+        ] {
+            let folder = tempfile::tempdir().unwrap();
+            let path = folder.path().join("config.toml");
+            fs::write(&path, text).unwrap();
+            add(&path, "b", "postgres://h/d", false).unwrap();
+            assert_eq!(load(&path).unwrap().connections.len(), 2, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_failed_add_leaves_the_file_alone() {
+        for text in [
+            "[connections.a]\nurl = 'postgres://me:secret@h/d'",
+            "[connections.b]\nurl = 1",
+            "[connections",
+        ] {
+            let folder = tempfile::tempdir().unwrap();
+            let path = folder.path().join("config.toml");
+            fs::write(&path, text).unwrap();
+            let error = add(&path, "a", "postgres://h/other", false).unwrap_err();
+            assert!(!error.to_string().contains("secret"), "{error}");
+            assert_eq!(fs::read_to_string(&path).unwrap(), text);
+        }
     }
 
     #[test]
