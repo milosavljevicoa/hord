@@ -3,6 +3,7 @@ name = "hord"
 version = "0.1.0"
 edition = "2024"
 description = "Terminal client for browsing, querying and editing PostgreSQL databases"
+license = "MIT"
 publish = false
 
 [dependencies]
