@@ -16,6 +16,7 @@ pub mod scroll;
 mod status_bar;
 mod structure;
 pub(crate) mod text;
+mod theme;
 mod tree;
 pub mod viewer;
 mod workspace;

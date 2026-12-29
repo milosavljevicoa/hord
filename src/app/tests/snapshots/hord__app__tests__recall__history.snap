@@ -2,9 +2,9 @@
 source: src/app/tests/recall.rs
 expression: screen(&mut showing_history())
 ---
-"┏ 1 Tree ━━━━━━━━━━━━━━━━━━━━━━┓┌ 2 Editor ──────────────────────────────────────────────── NORMAL ┐"
-"┃▾ app                         ┃│                                                                  │"
-"┌ History (times in UTC) ──────────────────────────────────────────────────────────────────────────┐"
+"╭ 1 Tree ──────────────────────┬ 2 Editor ───────────────────────────────────────────────── NORMAL ╮"
+"│▾ app                         │                                                                   │"
+"╭ History (times in UTC) ──────────────────────────────────────────────────────────────────────────╮"
 "│2026-12-28 16:43  db.example.com:5432/app   ok         select *↵from users                        │"
 "│2026-12-28 16:42  db.example.com:5432/app   error      delete from orders where id = 1            │"
 "│2026-12-28 16:41  db.example.com:5432/app   cancelled  select pg_sleep(60)                        │"
@@ -19,6 +19,6 @@ expression: screen(&mut showing_history())
 "│                                                                                                  │"
 "│                                                                                                  │"
 "│Enter load   / search   j/k move   Esc close   q quit   ? help                                    │"
-"└──────────────────────────────────────────────────────────────────────────────────────────────────┘"
-"┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────────────────────────┘"
-" localhost:6000 │ app │ idle │ Enter load   / search   j/k move   Esc close   q quit   ? help       "
+"╰──────────────────────────────────────────────────────────────────────────────────────────────────╯"
+"╰──────────────────────────────┴───────────────────────────────────────────────────────────────────╯"
+" ● localhost:6000   app   idle       Enter load   / search   j/k move   Esc close   q quit   ? help "

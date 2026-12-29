@@ -2,7 +2,7 @@
 source: src/app/tests.rs
 expression: screen(&mut app)
 ---
-"┌ hord: connections ───────────────────────────────────────────────────────────────────────────────┐"
+"╭ hord: connections ───────────────────────────────────────────────────────────────────────────────╮"
 "│  local                                                                                           │"
 "│  prod      read-only                                                                             │"
 "│> staging                                                                                         │"
@@ -16,9 +16,9 @@ expression: screen(&mut app)
 "│                                                                                                  │"
 "│                                                                                                  │"
 "│                                                                                                  │"
-"└──────────────────────────────────────────────────────────────────────────────────────────────────┘"
+"╰──────────────────────────────────────────────────────────────────────────────────────────────────╯"
 "error connecting to server: Connection refused                                                      "
 "                                                                                                    "
 "                                                                                                    "
 "                                                                                                    "
-" j/k move   Enter open   q quit   ? help                                                            "
+"                                                            j/k move   Enter open   q quit   ? help "

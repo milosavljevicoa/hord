@@ -76,7 +76,19 @@ impl AppDriver {
 
     /// Handles database events until the screen shows the text.
     pub async fn wait_for(&mut self, text: &str) {
-        while !self.screen().contains(text) {
+        self.wait_until(text, |screen| screen.contains(text)).await;
+    }
+
+    /// Handles database events until the tree has the focus and the browse session has no work.
+    pub async fn wait_for_free_tree(&mut self) {
+        self.wait_until("a free tree", |screen| {
+            screen.contains("Enter open") && !screen.contains("Ctrl-C cancel")
+        })
+        .await;
+    }
+
+    async fn wait_until(&mut self, wanted: &str, is_reached: impl Fn(&str) -> bool) {
+        while !is_reached(&self.screen()) {
             let next_event = async {
                 tokio::select! {
                     event = self.events.recv() => AppEvent::Db(event.expect("the worker is running")),
@@ -84,7 +96,7 @@ impl AppDriver {
                 }
             };
             let Ok(event) = timeout(PATIENCE, next_event).await else {
-                panic!("never saw {text:?}; the screen is:\n{}", self.screen());
+                panic!("never saw {wanted:?}; the screen is:\n{}", self.screen());
             };
             self.update(event);
         }

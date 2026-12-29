@@ -195,14 +195,14 @@ fn hints_follow_the_panel_and_the_state() {
     type_text(&mut app, "select 1");
     press(&mut app, KeyCode::Esc);
     press(&mut app, KeyCode::Enter);
-    assert!(status(&mut app, 100).contains("│ Ctrl-C cancel   Enter run"));
+    assert!(status(&mut app, 100).contains("  Ctrl-C cancel   Enter run"));
     app.update(lost(attempt));
-    assert!(status(&mut app, 100).ends_with("│ R reconnect   q quit   ? help"));
+    assert!(status(&mut app, 100).ends_with("  R reconnect   q quit   ? help"));
 
     let mut app = previewing();
     let full = status(&mut app, 300);
     assert!(full.ends_with("q quit   ? help"), "{full}");
     let narrow = status(&mut app, 60);
-    assert!(narrow.ends_with("│ n/p page   s sort   ? help"), "{narrow}");
-    assert!(status(&mut app, 38).ends_with("│ ? help"));
+    assert!(narrow.ends_with("  n/p page   s sort   ? help"), "{narrow}");
+    assert!(status(&mut app, 40).ends_with("  ? help"));
 }

@@ -1,11 +1,11 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Style, Stylize};
+use ratatui::style::Stylize;
 use ratatui::text::Line;
-use ratatui::widgets::{Block, Paragraph, Row, Table, TableState, Wrap};
+use ratatui::widgets::{Paragraph, Row, Table, TableState, Wrap};
 
-use super::hints;
 use super::message::error_lines;
+use super::{hints, theme};
 use crate::APP_NAME;
 use crate::app::Hint;
 use crate::config::ConnectionSpec;
@@ -48,8 +48,11 @@ pub fn render(
         message_area,
     );
     frame.render_widget(
-        Line::from(format!(" {}", hints::line(hints, space))).dim(),
-        hints_area,
+        hints::line(hints, space).right_aligned(),
+        Rect {
+            width: hints_area.width.saturating_sub(1),
+            ..hints_area
+        },
     );
 }
 
@@ -66,6 +69,6 @@ fn connection_table(connections: &[ConnectionSpec]) -> Table<'static> {
     Table::new(rows, [Constraint::Length(name_width), Constraint::Fill(1)])
         .column_spacing(3)
         .highlight_symbol("> ")
-        .row_highlight_style(Style::new().bold())
-        .block(Block::bordered().title(format!(" {APP_NAME}: connections ")))
+        .row_highlight_style(theme::selected(true))
+        .block(theme::block(true).title(theme::title(format!(" {APP_NAME}: connections "), true)))
 }

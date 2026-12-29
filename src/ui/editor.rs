@@ -7,7 +7,8 @@ use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::Line;
 use ratatui::widgets::Block;
 
-use super::viewer;
+use super::text::fit;
+use super::{theme, viewer};
 use crate::app::Editor;
 use crate::json;
 use crate::sql::lexer::{SqlTokenKind, tokenize};
@@ -30,11 +31,14 @@ pub fn render(
     frame: &mut Frame,
     area: Rect,
 ) {
-    let mode = format!(" {} ", mode_name(editor.mode()));
-    let mut block = block.title_top(Line::from(mode).bold().right_aligned());
+    let mut mode = Line::from(format!(" {} ", mode_name(editor.mode())).bold());
     if editor.mode() == EditorMode::Search {
-        block = block.title_bottom(format!(" /{} ", editor.state.search_pattern()));
+        // Not on the bottom border, because the panel below can have its title there.
+        let pattern = format!(" /{}", editor.state.search_pattern());
+        mode.spans
+            .insert(0, fit(&pattern, area.width / 2).text.into());
     }
+    let block = block.title_top(mode.right_aligned());
     let text_area = block.inner(area);
     frame.render_widget(block, area);
     // `edtui` never returns when a line holds a character that is wider than the area.
@@ -49,14 +53,14 @@ pub fn render(
     let highlights = highlights(&text, &styled_parts(&text, language), rows, max_columns);
     editor.state.set_highlights(highlights);
     let cursor = if is_focused {
-        Style::new().reversed()
+        theme::cursor()
     } else {
         Style::new()
     };
     let theme = EditorTheme::default()
         .base(Style::new())
         .cursor_style(cursor)
-        .selection_style(Style::new().bg(Color::Blue).fg(Color::White))
+        .selection_style(theme::selected_range())
         .hide_status_line();
     let view = EditorView::new(&mut editor.state)
         .tab_width(TAB_WIDTH.into())
@@ -125,8 +129,10 @@ fn style_of(kind: SqlTokenKind) -> Option<Style> {
         SqlTokenKind::String { .. } => Some(style.fg(Color::Green)),
         SqlTokenKind::Number => Some(style.fg(Color::Yellow)),
         SqlTokenKind::LineComment | SqlTokenKind::BlockComment { .. } => Some(style.dim()),
-        SqlTokenKind::Operator => Some(style.fg(Color::Red)),
-        SqlTokenKind::Name | SqlTokenKind::Semicolon | SqlTokenKind::Punctuation => None,
+        SqlTokenKind::Name
+        | SqlTokenKind::Operator
+        | SqlTokenKind::Semicolon
+        | SqlTokenKind::Punctuation => None,
     }
 }
 
@@ -178,7 +184,6 @@ mod tests {
         let expected = [
             ("select", style.fg(Color::Magenta)),
             ("\"A\"", style.fg(Color::Cyan)),
-            ("+", style.fg(Color::Red)),
             ("1", style.fg(Color::Yellow)),
             ("'x'", style.fg(Color::Green)),
             ("-- c", style.dim()),

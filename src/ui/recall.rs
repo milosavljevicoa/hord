@@ -2,12 +2,13 @@ use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Style, Stylize};
 use ratatui::text::Line;
-use ratatui::widgets::{Block, Clear, Paragraph, Wrap};
+use ratatui::widgets::{Clear, Paragraph, Wrap};
 
 use super::hints;
 use super::input;
 use super::popup;
 use super::text::fit;
+use super::theme;
 use crate::app::{DraftState, Entry, EntryList, FavoriteDraft, Hint, RecallPopup};
 use crate::store::{Favorite, HistoryEntry, RunStatus};
 
@@ -55,7 +56,7 @@ fn entry_list<T: Entry>(
 ) {
     let height = area.height.saturating_sub(2 * ROWS_AROUND_LIST);
     let area = area.centered(Constraint::Max(LIST_WIDTH), Constraint::Length(height));
-    let block = Block::bordered().title(texts.title);
+    let block = theme::block(true).title(theme::title(texts.title, true));
     let message = message(list, texts.empty);
     let message_height = if message.is_some() { MESSAGE_HEIGHT } else { 0 };
     let is_filtered = list.filter.is_editing || !list.filter.input.text().is_empty();
@@ -75,7 +76,7 @@ fn entry_list<T: Entry>(
     for (line, (index, entry)) in rows_area.rows().zip(visible) {
         let text = fit(&row_text(entry), line.width).text;
         let style = if index == selected {
-            Style::new().reversed()
+            theme::selected(true)
         } else {
             Style::new()
         };
@@ -93,7 +94,7 @@ fn entry_list<T: Entry>(
         frame.render_widget(line, filter_area);
     }
     let hints = hints::line(hints, hints_area.width.into());
-    frame.render_widget(Line::from(hints).dim(), hints_area);
+    frame.render_widget(hints, hints_area);
 }
 
 fn message<T: Entry>(list: &EntryList<T>, empty: &'static str) -> Option<Line<'static>> {

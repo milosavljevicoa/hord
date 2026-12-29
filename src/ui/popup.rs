@@ -5,12 +5,11 @@ use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::Stylize;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Clear, Paragraph, Wrap};
+use ratatui::widgets::{Clear, Paragraph, Wrap};
 
 use super::message::error_lines;
 use super::text::fit;
-use super::viewer;
-use super::{above_last_line, hints};
+use super::{above_last_line, hints, theme, viewer};
 use crate::app::{DangerousScript, Hint, KeyContext, Leaving, LeavingQuestion, Question};
 use crate::db::{DbError, Password};
 
@@ -144,7 +143,7 @@ fn dangerous_script(script: &mut DangerousScript, hints: &[Hint], frame: &mut Fr
         1 => " Run a dangerous statement? ".to_owned(),
         count => format!(" Run {count} dangerous statements? "),
     };
-    let block = Block::bordered().title(title);
+    let block = theme::block(true).title(theme::title(title, true));
     let [body_area, answers_area] =
         Layout::vertical([Constraint::Fill(1), Constraint::Length(answers_height)])
             .areas(block.inner(area));
@@ -155,19 +154,18 @@ fn dangerous_script(script: &mut DangerousScript, hints: &[Hint], frame: &mut Fr
     frame.render_widget(Clear, area);
     frame.render_widget(block, area);
     frame.render_widget(body.scroll((script.scroll, 0)), body_area);
-    frame.render_widget(Line::from(answers).dim(), answers_area);
+    frame.render_widget(answers, answers_area);
 }
 
 /// In the small popup that `render` draws on this area.
 pub(super) fn keys_lines(hints: &[Hint], area: Rect) -> impl Iterator<Item = Line<'static>> {
     let width = area.width.min(WIDTH).saturating_sub(2);
-    let lines = hints::lines(hints, width.into());
-    lines.into_iter().map(|line| Line::from(line).dim())
+    hints::lines(hints, width.into()).into_iter()
 }
 
 pub(super) fn render(title: &str, lines: Vec<Line>, frame: &mut Frame, area: Rect) {
     let area = area.centered(Constraint::Max(WIDTH), Constraint::Max(HEIGHT));
-    let block = Block::bordered().title(format!(" {title} "));
+    let block = theme::block(true).title(theme::title(format!(" {title} "), true));
     frame.render_widget(Clear, area);
     frame.render_widget(
         Paragraph::new(lines)

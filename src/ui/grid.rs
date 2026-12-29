@@ -8,6 +8,7 @@ use ratatui::style::{Color, Modifier, Style};
 
 use super::scroll::ListView;
 use super::text::{Fitted, fit};
+use super::theme;
 
 const MAX_COLUMN_WIDTH: u16 = 40;
 const SEPARATOR: &str = " │ ";
@@ -343,7 +344,7 @@ impl GridState {
     }
 }
 
-pub fn render(grid: &mut GridState, area: Rect, buffer: &mut Buffer) {
+pub fn render(grid: &mut GridState, is_focused: bool, area: Rect, buffer: &mut Buffer) {
     let marks_width = match grid.row_marks.is_empty() {
         true => 0,
         false => MARKS_WIDTH.min(area.width),
@@ -354,7 +355,7 @@ pub fn render(grid: &mut GridState, area: Rect, buffer: &mut Buffer) {
     render_row_marks(grid, marks_area, buffer);
     let separator_style = Style::new().add_modifier(Modifier::DIM);
     for (column, column_area) in grid.visible_columns(area) {
-        render_column(grid, column, column_area, buffer);
+        render_column(grid, is_focused, column, column_area, buffer);
         if column + 1 < grid.columns.len() {
             let x = column_area.right();
             for y in area.rows().map(|row| row.y) {
@@ -379,7 +380,13 @@ fn render_row_marks(grid: &GridState, area: Rect, buffer: &mut Buffer) {
     }
 }
 
-fn render_column(grid: &GridState, column: usize, area: Rect, buffer: &mut Buffer) {
+fn render_column(
+    grid: &GridState,
+    is_focused: bool,
+    column: usize,
+    area: Rect,
+    buffer: &mut Buffer,
+) {
     let mut lines = area.rows();
     let Some(header) = lines.next() else {
         return;
@@ -398,12 +405,15 @@ fn render_column(grid: &GridState, column: usize, area: Rect, buffer: &mut Buffe
             style = style.add_modifier(Modifier::DIM | Modifier::ITALIC);
             grid.placeholder(index, column).unwrap_or(NULL)
         });
-        if grid.is_selecting_rows() && grid.selected_row_range().contains(&index) {
-            style = style.bg(Color::Blue).fg(Color::White);
-        }
-        if index == grid.selected_row && column == grid.selected_column {
-            style = style.add_modifier(Modifier::REVERSED);
-        }
+        let is_in_range = grid.is_selecting_rows() && grid.selected_row_range().contains(&index);
+        let is_selected = index == grid.selected_row && column == grid.selected_column;
+        style = match (is_in_range, is_selected) {
+            (true, true) => style.patch(theme::cursor()),
+            (true, false) => style.patch(theme::selected_range()),
+            // The color of a row mark stays.
+            (false, true) => theme::selected(is_focused).patch(style),
+            (false, false) => style,
+        };
         render_text(text, style, line, buffer);
     }
 }
@@ -443,7 +453,7 @@ mod tests {
 
     fn draw(grid: &mut GridState, width: u16, height: u16) -> Buffer {
         let mut buffer = Buffer::empty(Rect::new(0, 0, width, height));
-        render(grid, buffer.area, &mut buffer);
+        render(grid, true, buffer.area, &mut buffer);
         buffer
     }
 

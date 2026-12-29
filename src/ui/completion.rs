@@ -1,11 +1,12 @@
 use ratatui::Frame;
 use ratatui::buffer::{Buffer, CellWidth};
 use ratatui::layout::{Position, Rect};
-use ratatui::style::{Style, Stylize};
+use ratatui::style::Stylize;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Clear, Paragraph};
+use ratatui::widgets::{Clear, Paragraph};
 
 use super::text::fit;
+use super::theme;
 use crate::app::{CompletionPopup, Suggestion, SuggestionKind};
 
 const MAX_ROWS: usize = 10;
@@ -29,7 +30,7 @@ pub fn render(popup: &mut CompletionPopup, cursor: Position, frame: &mut Frame, 
     if area.height < MIN_HEIGHT {
         return;
     }
-    let block = Block::bordered();
+    let block = theme::block(true);
     let rows_area = block.inner(area);
     popup
         .view
@@ -43,7 +44,7 @@ pub fn render(popup: &mut CompletionPopup, cursor: Position, frame: &mut Frame, 
         .map(|(index, suggestion)| {
             let line = line(suggestion, name_width);
             if index == popup.selected {
-                line.style(Style::new().reversed())
+                line.style(theme::selected(true))
             } else {
                 line
             }

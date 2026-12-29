@@ -9,7 +9,13 @@ use super::text::{row_count, with_thousands_separators};
 use crate::app::{LoadingEnd, QueryResult};
 use crate::db::{MAX_RESULT_MEGABYTES, MAX_RESULT_ROWS};
 
-pub fn render(result: &mut QueryResult, block: Block, frame: &mut Frame, area: Rect) {
+pub fn render(
+    result: &mut QueryResult,
+    is_focused: bool,
+    block: Block,
+    frame: &mut Frame,
+    area: Rect,
+) {
     let row_count = row_count(result.grid.rows().len() as u64);
     let position = match result.end {
         LoadingEnd::Complete => format!(" {row_count} "),
@@ -19,7 +25,7 @@ pub fn render(result: &mut QueryResult, block: Block, frame: &mut Frame, area: R
     };
     let block = block
         .title(" Result ")
-        .title_bottom(Line::from(position).right_aligned());
+        .title_bottom(Line::from(position).dim().right_aligned());
     let inner = block.inner(area);
     frame.render_widget(block, area);
 
@@ -38,7 +44,7 @@ pub fn render(result: &mut QueryResult, block: Block, frame: &mut Frame, area: R
         Constraint::Length(notice.is_some().into()),
     ])
     .areas(inner);
-    grid::render(&mut result.grid, rows_area, frame.buffer_mut());
+    grid::render(&mut result.grid, is_focused, rows_area, frame.buffer_mut());
     if let Some(notice) = notice {
         frame.render_widget(Line::from(notice).yellow(), notice_area);
     }

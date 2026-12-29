@@ -257,10 +257,15 @@ Library paths are relative to `~/.cargo/registry/src/index.crates.io-*/`.
 - `src/app/tests/help.rs` and `src/app/tests/mouse.rs` (`click(&mut app, "text")`, `wheel`, `place_of`). `keys_outside_the_help_do_nothing` finds keys that bypass `keys.rs`.
 
 **Traps**
-- Hints stay visible while the browse session works, with `Ctrl-C cancel` in front. To wait for a free session in `AppDriver` tests, use `wait_for("│ Enter open")`, not `Enter open`.
+- Hints stay visible while the browse session works, with `Ctrl-C cancel` in front. To wait for a free session in `AppDriver` tests, use `wait_for_free_tree()`, not `wait_for("Enter open")`.
 - `EnableMouseCapture` of `crossterm` reports every movement of the pointer, and each report would draw a frame. `terminal.rs` asks only for buttons and the wheel.
 - `edtui` puts a click behind the end of a line on the last character, also in insert mode. `Editor::click` corrects that.
 - Mouse in tmux: `scripts/tui.sh type $'\e[<0;COLUMN;ROWM'` clicks, with `64` and `65` instead of `0` for the wheel up and down. Both count from 1.
 - `SSH_TTY=/dev/ttys999 scripts/tui.sh start …` keeps a manual run away from the system clipboard.
 
 **Measured on the finished release build**: picker 10 to 21 ms; 10 million rows of 200 characters: 47 MB RSS at the row limit.
+
+## Softer look (after spec 09)
+- `src/ui/theme.rs` holds the shared styles: `block`, `title`, `selected`, `selected_range`, `cursor`, `accent`, `muted`. Take styles from there. Only the terminal's 16 colors, no bright ones; cyan is the accent, dim is for minor text, and red, yellow and green only carry meaning.
+- `hints::line` and `hints::lines` return styled `Line`s. The status bar has its state on the left and its hints on the right.
+- The panels share their borders (`SHARED_BORDER` in `ui/workspace.rs`), so their areas overlap by one cell. The grid is drawn after the editor, and its title is on the shared line, so the editor must have no title at the bottom. `theme::highlight_border` then colors the focused panel.

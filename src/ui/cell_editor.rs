@@ -1,11 +1,12 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Style, Stylize};
+use ratatui::style::Stylize;
 use ratatui::text::Line;
-use ratatui::widgets::{Block, BorderType, Clear, Paragraph, Wrap};
+use ratatui::widgets::{Clear, Paragraph, Wrap};
 
 use super::editor::{self, Language};
 use super::text::fit;
+use super::theme;
 use crate::app::CellEditor;
 
 const SMALL_WIDTH: u16 = 100;
@@ -23,10 +24,7 @@ pub fn render(cell_editor: &mut CellEditor, frame: &mut Frame, area: Rect) {
     let title = format!(" Edit {} ", cell_editor.title);
     let mode_width = 10;
     let title = fit(&title, area.width.saturating_sub(mode_width)).text;
-    let mut block = Block::bordered()
-        .border_type(BorderType::Thick)
-        .border_style(Style::new().cyan())
-        .title(title);
+    let mut block = theme::block(true).title(theme::title(title, true));
     if !cell_editor.has_value() {
         block = block.title_bottom(NO_VALUE);
     }

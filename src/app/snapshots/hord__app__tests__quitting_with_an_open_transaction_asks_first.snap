@@ -2,13 +2,13 @@
 source: src/app/tests.rs
 expression: screen(&mut asking_to_quit())
 ---
-"┌ 1 Tree ──────────────────────┐┏ 2 Editor ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ NORMAL ┓"
-"│▾ app                         │┃begin;                                                            ┃"
-"│  ▸ archive                   │┃select 1;                                                         ┃"
-"│  ▾ public                    │┃select '日本',                                                    ┃" Hidden by multi-width symbols: [(42, " "), (44, " ")]
-"│      Odd Name                │┃  nothing from t;                                                 ┃"
-"│      customer┌ Quit? ─────────────────────────────────────────────────────────────┐━━━━━━━━━━━━━━┛"
-"│      orders  │A transaction is open. If you quit, its changes are lost.           │──────────────┐"
+"╭ 1 Tree ──────────────────────┬ 2 Editor ───────────────────────────────────────────────── NORMAL ╮"
+"│▾ app                         │begin;                                                             │"
+"│  ▸ archive                   │select 1;                                                          │"
+"│  ▾ public                    │select '日本',                                                     │" Hidden by multi-width symbols: [(41, " "), (43, " ")]
+"│      Odd Name                │  nothing from t;                                                  │"
+"│      customer╭ Quit? ─────────────────────────────────────────────────────────────╮──────────────┤"
+"│      orders  │A transaction is open. If you quit, its changes are lost.           │              │"
 "│              │                                                                    │              │"
 "│              │y yes   n no (default)   ? help                                     │              │"
 "│              │                                                                    │              │"
@@ -16,9 +16,9 @@ expression: screen(&mut asking_to_quit())
 "│              │                                                                    │              │"
 "│              │                                                                    │              │"
 "│              │                                                                    │              │"
-"└──────────────└────────────────────────────────────────────────────────────────────┘─────── 1 row ┘"
+"╰──────────────╰────────────────────────────────────────────────────────────────────╯─────── 1 row ╯"
 "column "nothing" does not exist (42703)                                                             "
 "Detail: There is a column named "something".                                                        "
 "Hint: Perhaps you meant "t.something".                                                              "
 "WARNING: something is odd                                                                           "
-" localhost:6000 │ app │ TRANSACTION FAILED │ error in statement 3 of 4, 1.2 s │ y yes   ? help      "
+" ● localhost:6000   app   TRANSACTION FAILED   error in statement 3 of 4, 1.2 s      y yes   ? help "

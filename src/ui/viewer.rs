@@ -3,14 +3,13 @@ use std::ops::Range;
 use ratatui::Frame;
 use ratatui::buffer::{Buffer, CellWidth};
 use ratatui::layout::Rect;
-use ratatui::style::{Color, Style};
+use ratatui::style::{Color, Style, Stylize};
 use ratatui::text::Line;
-use ratatui::widgets::{Block, BorderType};
 use unicode_segmentation::UnicodeSegmentation;
 
 use super::grid::NULL;
-use super::hints;
 use super::text::{fit, visible_symbol, with_thousands_separators};
+use super::{hints, theme};
 use crate::app::{Hint, Scroll};
 use crate::json::{self, JsonTokenKind};
 
@@ -167,7 +166,7 @@ pub(super) fn style_of(kind: JsonTokenKind) -> Style {
         JsonTokenKind::String => Style::new().fg(Color::Green),
         JsonTokenKind::Number => Style::new().fg(Color::Yellow),
         JsonTokenKind::Literal => Style::new().fg(Color::Magenta),
-        JsonTokenKind::Punctuation => Style::new(),
+        JsonTokenKind::Punctuation => Style::new().dim(),
         JsonTokenKind::Invalid => Style::new().fg(Color::Red),
     }
 }
@@ -229,9 +228,7 @@ fn wrapped_length(line: &str, width: u16) -> usize {
 
 /// The hints stand below the text.
 pub(crate) fn render(viewer: &mut ViewerState, hints: &[Hint], frame: &mut Frame, area: Rect) {
-    let block = Block::bordered()
-        .border_type(BorderType::Thick)
-        .border_style(Style::new().cyan());
+    let block = theme::block(true);
     let inner = block.inner(area);
     viewer.fit_to(inner);
     let title = fit(&format!(" {} ", viewer.title), area.width).text;
@@ -239,13 +236,14 @@ pub(crate) fn render(viewer: &mut ViewerState, hints: &[Hint], frame: &mut Frame
     let borders_and_spaces = 4;
     let taken = position.chars().count() + borders_and_spaces;
     let mut keys = hints::line(hints, usize::from(area.width).saturating_sub(taken));
-    if !keys.is_empty() {
-        keys = format!(" {keys} ");
+    if !keys.spans.is_empty() {
+        keys.spans.insert(0, " ".into());
+        keys.push_span(" ");
     }
     let block = block
-        .title(title)
+        .title(theme::title(title, true))
         .title_bottom(keys)
-        .title_bottom(Line::from(position).right_aligned());
+        .title_bottom(Line::from(position).dim().right_aligned());
     frame.render_widget(block, area);
 
     let styles = viewer.styles();

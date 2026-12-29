@@ -4,14 +4,21 @@ use ratatui::style::{Style, Stylize};
 use ratatui::text::Line;
 use ratatui::widgets::{Block, Paragraph, Wrap};
 
-use super::input;
 use super::message::error_lines;
 use super::text::fit;
+use super::{input, theme};
 use crate::app::{Tree, TreeNode};
 
 const ERROR_HEIGHT: u16 = 4;
 
-pub fn render(tree: &mut Tree, database: &str, block: Block, frame: &mut Frame, area: Rect) {
+pub fn render(
+    tree: &mut Tree,
+    database: &str,
+    is_focused: bool,
+    block: Block,
+    frame: &mut Frame,
+    area: Rect,
+) {
     let inner = block.inner(area);
     frame.render_widget(block, area);
 
@@ -24,7 +31,7 @@ pub fn render(tree: &mut Tree, database: &str, block: Block, frame: &mut Frame, 
         Constraint::Length(is_filtered.into()),
     ])
     .areas(inner);
-    render_rows(tree, database, frame, rows_area);
+    render_rows(tree, database, is_focused, frame, rows_area);
     frame.render_widget(
         Paragraph::new(message).wrap(Wrap { trim: false }),
         message_area,
@@ -44,7 +51,7 @@ fn message(tree: &Tree) -> Vec<Line<'static>> {
     }
 }
 
-fn render_rows(tree: &mut Tree, database: &str, frame: &mut Frame, area: Rect) {
+fn render_rows(tree: &mut Tree, database: &str, is_focused: bool, frame: &mut Frame, area: Rect) {
     let rows = tree.visible_rows();
     let selected = tree.selected_index(&rows);
     tree.view.show(area, selected, rows.len());
@@ -63,7 +70,7 @@ fn render_rows(tree: &mut Tree, database: &str, frame: &mut Frame, area: Rect) {
         };
         let text = fit(&format!("{indent}{arrow}{name}"), line.width).text;
         let style = if index == selected {
-            Style::new().reversed()
+            theme::selected(is_focused)
         } else {
             Style::new()
         };

@@ -13,6 +13,7 @@ use crate::db::TableRef;
 pub fn render(
     panel: &mut StructurePanel,
     table: &TableRef,
+    is_focused: bool,
     block: Block,
     frame: &mut Frame,
     area: Rect,
@@ -32,7 +33,7 @@ pub fn render(
         }
         StructureContent::Loaded(_) => {
             if let Some(grid) = panel.grid_mut() {
-                grid::render(grid, inner, frame.buffer_mut());
+                grid::render(grid, is_focused, inner, frame.buffer_mut());
             }
         }
     }

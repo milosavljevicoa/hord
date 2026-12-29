@@ -18,7 +18,7 @@ async fn open(db: &TestDb, read_only: bool) -> AppDriver {
         read_only,
         ..url_spec(db.url())
     });
-    app.wait_for("│ Enter open").await;
+    app.wait_for_free_tree().await;
     app.press(KeyCode::Char('2'));
     app
 }

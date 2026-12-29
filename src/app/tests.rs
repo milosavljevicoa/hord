@@ -1149,11 +1149,11 @@ fn asking_to_run(script: &str) -> App {
 #[test]
 fn read_only_mode_is_always_visible() {
     let mut app = connected_read_only();
-    assert!(screen(&mut app).contains(" READ-ONLY │ prod │ app"));
+    assert!(screen(&mut app).contains(" READ-ONLY   ● prod   app"));
     app.update(lost(AttemptId::default().next()));
-    assert!(screen(&mut app).contains(" READ-ONLY │ prod │ app"));
+    assert!(screen(&mut app).contains(" READ-ONLY   ○ prod   app"));
     press(&mut app, KeyCode::Char('R'));
-    assert!(screen(&mut app).contains(" READ-ONLY │ prod │ app"));
+    assert!(screen(&mut app).contains(" READ-ONLY   ○ prod   app"));
 
     let (mut app, _) = connected();
     assert!(!screen(&mut app).contains("READ-ONLY"));
@@ -1601,7 +1601,7 @@ fn other_values_show_as_plain_text() {
     assert!(shown.contains(r#"{"a": 1}"#));
     for type_name in ["text", "json"] {
         let mut app = viewing_type(type_name, None);
-        assert!(screen(&mut app).contains("┃NULL "));
+        assert!(screen(&mut app).contains("│NULL "));
     }
     let long = "word ".repeat(1000);
     let mut app = viewing_type("text", Some(&long));
@@ -1621,7 +1621,7 @@ fn preview_cells_know_their_type() {
     load(&mut app, id, json);
     press(&mut app, KeyCode::Enter);
     let shown = screen(&mut app);
-    assert!(shown.contains("public.orders.id (json)") && shown.contains("┃  1 "));
+    assert!(shown.contains("public.orders.id (json)") && shown.contains("│  1 "));
 }
 
 /// Generous, because this also runs in debug builds on busy machines.
@@ -1848,5 +1848,32 @@ fn typing_in_five_thousand_lines_is_quick() {
         let elapsed = start.elapsed() / typed.len() as u32;
         println!("one key and one frame: {elapsed:?}");
         assert!(elapsed < Duration::from_secs(1), "{elapsed:?}");
+    }
+}
+
+#[test]
+fn only_the_whole_border_of_the_focused_panel_has_its_color() {
+    use ratatui::style::Color;
+    let (mut app, _) = connected();
+    // The corners of the panels: tree, editor and grid, which share the lines between them.
+    for (key, panel) in [("1", Panel::Tree), ("2", Panel::Editor), ("3", Panel::Grid)] {
+        type_text(&mut app, key);
+        let buffer = draw(&mut app, 100, 20).backend().buffer().clone();
+        let focused = workspace(&app).areas.of(panel);
+        for area in [Panel::Tree, Panel::Editor, Panel::Grid].map(|p| workspace(&app).areas.of(p)) {
+            for corner in [
+                (area.left(), area.top()),
+                (area.right() - 1, area.top()),
+                (area.left(), area.bottom() - 1),
+                (area.right() - 1, area.bottom() - 1),
+            ] {
+                let is_on_border = focused.contains(corner.into());
+                assert_eq!(
+                    buffer[corner].fg == Color::Cyan,
+                    is_on_border,
+                    "{panel:?} {corner:?}"
+                );
+            }
+        }
     }
 }

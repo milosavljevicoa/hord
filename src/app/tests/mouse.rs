@@ -90,7 +90,7 @@ fn a_click_selects_a_tree_node_and_only_its_arrow_expands_it() {
     click(&mut app, "▾ app");
     assert!(!screen(&mut app).contains("public"));
 
-    let (_, last_line) = place_of(&mut app, "└");
+    let (_, last_line) = place_of(&mut app, "╰");
     mouse(&mut app, CLICK, (5, last_line - 1));
     assert!(
         screen(&mut app).contains("▸ app"),

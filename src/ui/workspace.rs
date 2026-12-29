@@ -2,16 +2,21 @@ use std::ops::RangeInclusive;
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Style, Stylize};
+use ratatui::style::Stylize;
+use ratatui::symbols::merge::MergeStrategy;
 use ratatui::text::Line;
-use ratatui::widgets::{Block, BorderType, Paragraph, Wrap};
+use ratatui::widgets::{Block, Paragraph, Wrap};
 
 use super::message::{commit_error_lines, error_lines};
 use super::text::fit;
-use super::{cell_editor, completion, editor, input, preview, result, status_bar, tree, viewer};
+use super::{
+    cell_editor, completion, editor, input, preview, result, status_bar, theme, tree, viewer,
+};
 use crate::app::{CommitState, GridContent, Hint, Link, Panel, PanelAreas, SearchState, Workspace};
 
 const TREE_WIDTH: u16 = 32;
+/// Neighboring panels overlap by one cell.
+const SHARED_BORDER: i16 = -1;
 const NOTICE_HEIGHTS: RangeInclusive<u16> = 3..=8;
 
 pub fn render(
@@ -54,9 +59,12 @@ pub fn render(
 
 fn render_panels(workspace: &mut Workspace, frame: &mut Frame, area: Rect) {
     let [tree_area, right_area] =
-        Layout::horizontal([Constraint::Max(TREE_WIDTH), Constraint::Fill(2)]).areas(area);
-    let [editor_area, grid_area] =
-        Layout::vertical([Constraint::Fill(2), Constraint::Fill(3)]).areas(right_area);
+        Layout::horizontal([Constraint::Max(TREE_WIDTH), Constraint::Fill(2)])
+            .spacing(SHARED_BORDER)
+            .areas(area);
+    let [editor_area, grid_area] = Layout::vertical([Constraint::Fill(2), Constraint::Fill(3)])
+        .spacing(SHARED_BORDER)
+        .areas(right_area);
     workspace.areas = PanelAreas {
         tree: tree_area,
         editor: editor_area,
@@ -66,6 +74,7 @@ fn render_panels(workspace: &mut Workspace, frame: &mut Frame, area: Rect) {
     tree::render(
         &mut workspace.tree,
         &workspace.database,
+        workspace.focus == Panel::Tree,
         panel_block(Panel::Tree, workspace.focus),
         frame,
         tree_area,
@@ -78,6 +87,8 @@ fn render_panels(workspace: &mut Workspace, frame: &mut Frame, area: Rect) {
         frame,
         editor_area,
     );
+    // After the editor, because the line that they share holds the title of the grid.
+    let is_grid_focused = workspace.focus == Panel::Grid;
     let mut grid_block = panel_block(Panel::Grid, workspace.focus);
     if let Some(search) = &workspace.search {
         let is_typing = search.state == SearchState::Typing;
@@ -86,10 +97,16 @@ fn render_panels(workspace: &mut Workspace, frame: &mut Frame, area: Rect) {
         grid_block = grid_block.title_bottom(line);
     }
     match &mut workspace.grid {
-        GridContent::Preview(preview) => preview::render(preview, grid_block, frame, grid_area),
-        GridContent::Result(result) => result::render(result, grid_block, frame, grid_area),
+        GridContent::Preview(preview) => {
+            preview::render(preview, is_grid_focused, grid_block, frame, grid_area);
+        }
+        GridContent::Result(result) => {
+            result::render(result, is_grid_focused, grid_block, frame, grid_area);
+        }
         GridContent::Empty => frame.render_widget(grid_block, grid_area),
     }
+    let focused_area = workspace.areas.of(workspace.focus);
+    theme::highlight_border(focused_area, frame.buffer_mut());
 }
 
 fn notice(
@@ -157,12 +174,9 @@ fn panel_block(panel: Panel, focus: Panel) -> Block<'static> {
         Panel::Editor => " 2 Editor ",
         Panel::Grid => " 3 Grid ",
     };
-    let block = Block::bordered().title(title);
-    if panel == focus {
-        block
-            .border_type(BorderType::Thick)
-            .border_style(Style::new().cyan())
-    } else {
-        block
-    }
+    let is_focused = panel == focus;
+    // `highlight_border` colors the border of the focused panel, when all of them are drawn.
+    theme::block(false)
+        .merge_borders(MergeStrategy::Fuzzy)
+        .title(theme::title(title, is_focused))
 }

@@ -1,57 +1,57 @@
+use ratatui::text::{Line, Span};
+
+use super::theme;
 use crate::app::Hint;
 
-const GAP: &str = "   ";
+pub const GAP: &str = "   ";
 
 /// The hints on one line of at most `width` terminal cells. The first ones matter most, so the
 /// others give up their space, but the hint about the help stays.
-pub fn line(hints: &[Hint], width: usize) -> String {
+pub fn line(hints: &[Hint], width: usize) -> Line<'static> {
     let (help, others): (Vec<_>, Vec<_>) = hints.iter().partition(|hint| hint.is_help);
-    let help: Vec<_> = help.into_iter().map(text_of).collect();
-    let help = help.concat();
-    let mut line = String::new();
-    for hint in others {
-        let text = text_of(hint);
-        let gap = if line.is_empty() { "" } else { GAP };
-        let space_for_help = if help.is_empty() {
-            0
-        } else {
-            GAP.len() + help.len()
-        };
-        if line.len() + gap.len() + text.len() + space_for_help > width {
-            break;
-        }
-        line += gap;
-        line += &text;
-    }
-    let gap = if line.is_empty() || help.is_empty() {
-        ""
-    } else {
-        GAP
+    let Some(mut space) = width.checked_sub(joined(&help).width()) else {
+        return Line::default();
     };
-    if line.len() + gap.len() + help.len() <= width {
-        line += gap;
-        line += &help;
+    let mut shown = Vec::new();
+    for hint in others {
+        let needs_gap = !shown.is_empty() || !help.is_empty();
+        let gap = if needs_gap { GAP.len() } else { 0 };
+        let Some(rest) = space.checked_sub(joined(&[hint]).width() + gap) else {
+            break;
+        };
+        space = rest;
+        shown.push(hint);
     }
-    line
+    shown.extend(help);
+    joined(&shown)
 }
 
 /// All hints, on as many lines as they need.
-pub fn lines(hints: &[Hint], width: usize) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-    for text in hints.iter().map(text_of) {
+pub fn lines(hints: &[Hint], width: usize) -> Vec<Line<'static>> {
+    let mut lines: Vec<Line> = Vec::new();
+    for hint in hints {
+        let hint = joined(&[hint]);
         match lines.last_mut() {
-            Some(line) if line.len() + GAP.len() + text.len() <= width => {
-                *line += GAP;
-                *line += &text;
+            Some(line) if line.width() + GAP.len() + hint.width() <= width => {
+                line.push_span(GAP);
+                line.extend(hint);
             }
-            _ => lines.push(text),
+            _ => lines.push(hint),
         }
     }
     lines
 }
 
-fn text_of(hint: &Hint) -> String {
-    format!("{} {}", hint.keys, hint.text)
+fn joined(hints: &[&Hint]) -> Line<'static> {
+    let mut line = Line::default();
+    for hint in hints {
+        if !line.spans.is_empty() {
+            line.push_span(GAP);
+        }
+        line.push_span(Span::styled(hint.keys.clone(), theme::accent()));
+        line.push_span(Span::styled(format!(" {}", hint.text), theme::muted()));
+    }
+    line
 }
 
 #[cfg(test)]
@@ -70,6 +70,11 @@ mod tests {
             hint("j/k", "move", false),
             hint("?", "help", true),
         ];
+        let line = |hints: &[Hint], width| super::line(hints, width).to_string();
+        let lines = |hints: &[Hint], width| -> Vec<String> {
+            let lines = super::lines(hints, width);
+            lines.iter().map(Line::to_string).collect()
+        };
         let full = "Enter open   j/k move   ? help";
         assert_eq!(line(&hints, usize::MAX), full);
         assert_eq!(line(&hints, full.len()), full);

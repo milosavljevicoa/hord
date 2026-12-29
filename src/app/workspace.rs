@@ -118,15 +118,18 @@ pub(crate) struct PanelAreas {
 }
 
 impl PanelAreas {
+    pub fn of(&self, panel: Panel) -> Rect {
+        match panel {
+            Panel::Tree => self.tree,
+            Panel::Editor => self.editor,
+            Panel::Grid => self.grid,
+        }
+    }
+
     pub fn panel_at(&self, position: Position) -> Option<Panel> {
-        let panels = [
-            (Panel::Tree, self.tree),
-            (Panel::Editor, self.editor),
-            (Panel::Grid, self.grid),
-        ];
-        let mut panels = panels.into_iter();
-        let (panel, _) = panels.find(|(_, area)| area.contains(position))?;
-        Some(panel)
+        // The grid is first, because its title is on the line that it shares with the editor.
+        let mut panels = [Panel::Grid, Panel::Editor, Panel::Tree].into_iter();
+        panels.find(|panel| self.of(*panel).contains(position))
     }
 }
 

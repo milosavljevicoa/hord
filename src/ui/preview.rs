@@ -14,15 +14,21 @@ const FILTER_PREFIX: &str = "Filter: ";
 const ERROR_HEIGHT: u16 = 4;
 const UNITS: [(u64, char); 3] = [(1_000_000_000, 'B'), (1_000_000, 'M'), (1_000, 'K')];
 
-pub fn render(preview: &mut Preview, block: Block, frame: &mut Frame, area: Rect) {
+pub fn render(
+    preview: &mut Preview,
+    is_focused: bool,
+    block: Block,
+    frame: &mut Frame,
+    area: Rect,
+) {
     if let Some(panel) = &mut preview.structure {
-        return structure::render(panel, &preview.table, block, frame, area);
+        return structure::render(panel, &preview.table, is_focused, block, frame, area);
     }
     let title = format!(" {} ", preview.table);
     let mut block = block.title(fit(&title, area.width).text);
     if let Some(page) = &preview.page {
         let position = position(page, preview.exact_total());
-        block = block.title_bottom(Line::from(format!(" {position} ")).right_aligned());
+        block = block.title_bottom(Line::from(format!(" {position} ")).dim().right_aligned());
     }
     let inner = block.inner(area);
     frame.render_widget(block, area);
@@ -43,7 +49,7 @@ pub fn render(preview: &mut Preview, block: Block, frame: &mut Frame, area: Rect
     frame.render_widget(filter, filter_area);
     frame.render_widget(Paragraph::new(error).wrap(Wrap { trim: false }), error_area);
     match &mut preview.page {
-        Some(page) => grid::render(&mut page.grid, rows_area, frame.buffer_mut()),
+        Some(page) => grid::render(&mut page.grid, is_focused, rows_area, frame.buffer_mut()),
         None if preview.loading.is_some() => {
             frame.render_widget(Line::from("Loading…").dim(), rows_area);
         }

@@ -248,7 +248,7 @@ async fn suggestions_complete_a_query_that_runs() {
     execute(&db, "create table brand_new (id int)").await;
     app.press(KeyCode::Esc);
     app.type_text("1r");
-    app.wait_for("│ Enter open").await;
+    app.wait_for_free_tree().await;
     app.type_text("2i");
     app.press_with(KeyCode::Char('e'), KeyModifiers::CONTROL);
     app.type_text("; table bra");
