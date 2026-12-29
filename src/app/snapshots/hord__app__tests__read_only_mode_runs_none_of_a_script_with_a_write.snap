@@ -1,0 +1,24 @@
+---
+source: src/app/tests.rs
+expression: screen(&mut app)
+---
+"┌ 1 Tree ──────────────────────┐┏ 2 Editor ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ NORMAL ┓"
+"│▾ app                         │┃select 1;                                                         ┃"
+"│  ▸ archive                   │┃insert into t                                                     ┃"
+"│  ▾ public                    │┃values (1);                                                       ┃"
+"│      Odd Name                │┃select 2                                                          ┃"
+"│      customers               │┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
+"│      orders                  │┌ 3 Grid ──────────────────────────────────────────────────────────┐"
+"│                              ││                                                                  │"
+"│                              ││                                                                  │"
+"│                              ││                                                                  │"
+"│                              ││                                                                  │"
+"│                              ││                                                                  │"
+"│                              ││                                                                  │"
+"│                              ││                                                                  │"
+"│                              ││                                                                  │"
+"└──────────────────────────────┘└──────────────────────────────────────────────────────────────────┘"
+"Blocked, and nothing ran: insert into t↵values (1)                                                  "
+"Only SELECT, VALUES, TABLE, SHOW and EXPLAIN of those can run on a read-only connection.            "
+"                                                                                                    "
+" READ-ONLY │ prod │ app │ idle │ Enter run   F5 run all   i insert   v select   ? help              "

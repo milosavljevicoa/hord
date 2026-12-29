@@ -1,0 +1,24 @@
+---
+source: src/app/tests.rs
+expression: screen(&mut app)
+---
+"┌ hord: connections ───────────────────────────────────────────────────────────────────────────────┐"
+"│> local                                                                                           │"
+"│  prod      read-only                                                                             │"
+"│  staging                                                                                         │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"└──────────────────────────────────────────────────────────────────────────────────────────────────┘"
+"Other users can read a password in config.toml. Set the file mode to 600.                           "
+"                                                                                                    "
+"                                                                                                    "
+"                                                                                                    "
+" j/k move   Enter open   q quit   ? help                                                            "

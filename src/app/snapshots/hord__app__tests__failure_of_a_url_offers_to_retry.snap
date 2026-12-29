@@ -1,0 +1,24 @@
+---
+source: src/app/tests.rs
+expression: screen(&mut app)
+---
+"                                                                                                    "
+"                                                                                                    "
+"                                                                                                    "
+"                                                                                                    "
+"                                                                                                    "
+"               ┌ Connection failed ─────────────────────────────────────────────────┐               "
+"               │Not connected to localhost:6000.                                    │               "
+"               │error connecting to server: Connection refused                      │               "
+"               │                                                                    │               "
+"               │R reconnect   q quit   ? help                                       │               "
+"               │                                                                    │               "
+"               │                                                                    │               "
+"               │                                                                    │               "
+"               │                                                                    │               "
+"               └────────────────────────────────────────────────────────────────────┘               "
+"                                                                                                    "
+"                                                                                                    "
+"                                                                                                    "
+"                                                                                                    "
+"                                                                                                    "

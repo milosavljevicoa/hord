@@ -1,0 +1,24 @@
+---
+source: src/app/tests.rs
+expression: screen(&mut asking_to_run(script))
+---
+"┌ 1 Tree ──────────────────────┐┏ 2 Editor ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ NORMAL ┓"
+"│▾ app                         │┃select 1;                                                         ┃"
+"│  ▸ archive                   │┃delete from a                                                     ┃"
+"│  ▾ public                    │┃where b = 1;                                                      ┃"
+"│      Odd Name                │┃insert into c values (1);                                         ┃"
+"┌ Run 2 dangerous statements? ─────────────────────────────────────────────────────────────────────┐"
+"│DELETE removes rows.                                                                              │"
+"│  delete from a                                                                                   │"
+"│  where b = 1                                                                                     │"
+"│                                                                                                  │"
+"│DROP removes the object and what it contains.                                                     │"
+"│  drop table d                                                                                    │"
+"│                                                                                                  │"
+"│y yes   n no (default)   j/k scroll   ? help                                                      │"
+"└──────────────────────────────────────────────────────────────────────────────────────────────────┘"
+"│                              ││                                                                  │"
+"│                              ││                                                                  │"
+"│                              ││                                                                  │"
+"└──────────────────────────────┘└──────────────────────────────────────────────────────────────────┘"
+" localhost:6000 │ app │ idle │ y yes   n no (default)   j/k scroll   ? help                         "

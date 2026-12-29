@@ -1,0 +1,24 @@
+---
+source: src/app/tests.rs
+expression: screen(&mut app)
+---
+"┌ 1 Tree ──────────────────────┐┌ 2 Editor ──────────────────────────────────────────────── NORMAL ┐"
+"│▾ app                         ││                                                                  │"
+"│  ▸ archive                   ││                                                                  │"
+"│  ▾ public                    ││                                                                  │"
+"│      Odd Name                ││                                                                  │"
+"│      customers               ││                                                                  │"
+"│      orders                  ││                                                                  │"
+"│                              │└──────────────────────────────────────────────────────────────────┘"
+"│                              │┏ 3 Grid ━ public.orders ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓"
+"│                              │┃Filter: true; DROP TABLE x                                        ┃"
+"│                              │┃syntax error at or near ";"                                       ┃"
+"│                              │┃                                                                  ┃"
+"│                              │┃                                                                  ┃"
+"│                              │┃                                                                  ┃"
+"│                              │┃id  │ name    │ note                                              ┃"
+"│                              │┃1   │ Row 1   │ NULL                                              ┃"
+"│                              │┃2   │ Row 2   │ NULL                                              ┃"
+"│                              │┃3   │ Row 3   │ NULL                                              ┃"
+"└──────────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1–200 of ~1.2M ┛"
+" localhost:6000 │ app │ idle │ Enter apply (empty removes)   Esc cancel   Ctrl-O history            "

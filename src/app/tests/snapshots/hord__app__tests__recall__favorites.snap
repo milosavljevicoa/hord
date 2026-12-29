@@ -1,0 +1,24 @@
+---
+source: src/app/tests/recall.rs
+expression: screen(&mut showing_favorites())
+---
+"┏ 1 Tree ━━━━━━━━━━━━━━━━━━━━━━┓┌ 2 Editor ──────────────────────────────────────────────── NORMAL ┐"
+"┃▾ app                         ┃│                                                                  │"
+"┌ Favorites ───────────────────────────────────────────────────────────────────────────────────────┐"
+"│active users                    SELECT * FROM users WHERE active                                  │"
+"│日本                            select 2                                                          │" Hidden by multi-width symbols: [(2, " "), (4, " ")]
+"│orders                          select * from orders                                              │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│Enter load   / search   j/k move   Esc close   d delete   q quit   ? help                         │"
+"└──────────────────────────────────────────────────────────────────────────────────────────────────┘"
+"┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────────────────────────┘"
+" localhost:6000 │ app │ idle │ Enter load   / search   j/k move   Esc close   d delete   ? help     "

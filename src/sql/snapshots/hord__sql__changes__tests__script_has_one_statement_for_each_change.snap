@@ -1,0 +1,13 @@
+---
+source: src/sql/changes.rs
+expression: script.text()
+---
+BEGIN;
+UPDATE "public"."users" SET "email" = 'new@x.com' WHERE "id" = '42' AND "email" = 'old@x.com';
+INSERT INTO "public"."users" ("email", "name") VALUES ('a@x.com', NULL);
+INSERT INTO "public"."users" DEFAULT VALUES;
+DELETE FROM "public"."users" WHERE "id" = '43';
+UPDATE "public"."users" SET "name" = '', "payload" = '{
+  "a": 1
+}' WHERE "order" = '1' AND "line ""x""" = '2' AND "name" IS NULL AND "payload"::text = '{"it''s": "a\\b"}';
+COMMIT;

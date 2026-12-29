@@ -1,0 +1,15 @@
+---
+source: src/store/favorites.rs
+expression: text(&path)
+---
+# Mine
+
+# the second
+[favorites.b] # b
+# why
+sql = 'select 2'
+
+[favorites.c]
+sql = "select 3"
+
+# the end

@@ -1,0 +1,24 @@
+---
+source: src/app/tests.rs
+expression: screen(&mut app)
+---
+"┌ hord: connections ───────────────────────────────────────────────────────────────────────────────┐"
+"│  local                                                                                           │"
+"│  prod      read-only                                                                             │"
+"│> staging                                                                                         │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"│                                                                                                  │"
+"└──────────────────────────────────────────────────────────────────────────────────────────────────┘"
+"error connecting to server: Connection refused                                                      "
+"                                                                                                    "
+"                                                                                                    "
+"                                                                                                    "
+" j/k move   Enter open   q quit   ? help                                                            "
