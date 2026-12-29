@@ -9,7 +9,7 @@ use crate::APP_NAME;
 use crate::db::target::ConnectTarget;
 
 pub(crate) use file::line_number;
-pub use file::{Config, ConfigError, load};
+pub use file::{Config, ConfigError, add, load};
 
 /// How to reach one PostgreSQL database.
 #[derive(Clone, PartialEq, Eq)]

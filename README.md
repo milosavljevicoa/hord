@@ -37,9 +37,10 @@ hord                      pick from saved connections
 hord prod                 open a saved connection
 hord postgres://…         open a URL (also postgresql://)
 hord prod --read-only     force read-only
+hord add prod <url>       save a connection
 ```
 
-Save connections in `~/.config/hord/config.toml`:
+`hord add` saves a connection without connecting to it. With `--read-only`, the connection is always read-only. Quote a URL that has `?` or `&` in it. You can also edit `~/.config/hord/config.toml` yourself, for example to change or remove a connection:
 
 ```toml
 [connections.local]

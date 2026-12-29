@@ -10,6 +10,7 @@ use hord::{APP_NAME, terminal};
 const USAGE_ERROR: u8 = 2;
 
 fn main() -> ExitCode {
+    let config_path = |folders: &Folders| folders.config.join("config.toml");
     let options = match cli::parse_args(env::args_os().skip(1)) {
         Ok(Invocation::Help) => {
             println!("{}", cli::usage());
@@ -20,6 +21,16 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         Ok(Invocation::Open(options)) => options,
+        Ok(Invocation::Add(new)) => {
+            let path = config_path(&Folders::from_environment());
+            return match cli::add(&new, &path) {
+                Ok(()) => {
+                    println!("Saved connection `{}` in {}", new.name, path.display());
+                    ExitCode::SUCCESS
+                }
+                Err(error) => fail(&error),
+            };
+        }
         Err(error) => {
             eprintln!("{APP_NAME}: {error}\n\n{}", cli::usage());
             return ExitCode::from(USAGE_ERROR);
@@ -27,7 +38,7 @@ fn main() -> ExitCode {
     };
 
     let folders = Folders::from_environment();
-    let launch = match cli::resolve(options, &folders.config.join("config.toml")) {
+    let launch = match cli::resolve(options, &config_path(&folders)) {
         Ok(launch) => launch,
         Err(error) => return fail(&error),
     };
